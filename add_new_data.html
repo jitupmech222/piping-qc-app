@@ -286,13 +286,13 @@
       const sessionData = sessionStorage.getItem('piping_app_auth');
       if (!sessionData) {
         alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
-        window.location.href = 'index.html';
+        window.location.href = 'index.htm';
         return false;
       }
       currentUser = JSON.parse(sessionData);
       if (currentUser.username !== 'admin') {
         alert("⚠️ Access Denied: માત્ર Admin પાસે જ Add New Data ની પરમિશન છે!");
-        window.location.href = 'index.html?tab=dataHub';
+        window.location.href = 'index.htm';
         return false;
       }
       document.getElementById('adminSessionTag').innerText = `Admin: ${currentUser.name}`;
@@ -342,7 +342,6 @@
         cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'medium' }, right: { style: 'thin' } };
       });
 
-      // Sample Row
       const sampleRow = [
         "",
         "CWP-01",
@@ -380,7 +379,7 @@
       URL.revokeObjectURL(link.href);
     }
 
-    // 2. UPLOAD & UPDATE NEW DRAWING (100% EXISTING DATA SAFE APPEND MODE)
+    // 2. UPLOAD & UPDATE NEW DRAWING (100% EXISTING DATA SAFE APPEND MODE + AUTO MAX ID)
     async function processNewDrawingUpload() {
       const fileInput = document.getElementById('inputNewDrawingExcel');
       const file = fileInput.files[0];
@@ -440,7 +439,6 @@
             const bendVal = parseFloat(rowData['bend_qty'] || rowData['bendqty'] || '0') || 0;
             const weldVal = parseFloat(rowData['weld_id'] || rowData['weldid'] || '0') || 0;
 
-            // 🟢 Table 1: piping_joints (7 Columns - 'id' omitted for PostgreSQL sequence auto-increment)
             pipingJointsBatch.push({
               Drawing_no: dwg || null,
               Spool_size: rowData['spool_size'] || rowData['spoolsize'] || null,
@@ -451,7 +449,6 @@
               Weld_id: weldVal
             });
 
-            // 🟢 Table 2: Line_list (16 Columns - 'id' omitted for PostgreSQL sequence auto-increment)
             lineListBatch.push({
               CWP: rowData['cwp'] || null,
               System_UG_AG: rowData['system_ug_ag'] || rowData['systemugag'] || null,
@@ -479,6 +476,28 @@
 
         const ok = confirm(`🛡️ Safe Append Mode Confirmation:\n\nશું તમે "${file.name}" માંથી કુલ ${pipingJointsBatch.length} નવી રો Database માં ઉમેરવા માંગો છો?\n\n(નોંધ: આ પ્રક્રિયાથી જૂનો તમામ ડેટા સલામત રહેશે; બંને ટેબલ્સમાં છેલ્લી રો પછી જ નવો ડેટા ઍપેન્ડ થશે)`);
         if (!ok) return;
+
+        btn.innerText = `⏳ Calculating next sequence IDs...`;
+
+        // 🟢 Fetch MAX(id) from both tables to prevent duplicate primary key error
+        const { data: maxPjData, error: maxPjErr } = await db
+          .from('piping_joints')
+          .select('id')
+          .order('id', { ascending: false })
+          .limit(1);
+        if (maxPjErr) throw new Error("piping_joints MAX ID મેળવવામાં ભૂલ: " + maxPjErr.message);
+        let nextPjId = (maxPjData && maxPjData.length > 0 ? Number(maxPjData[0].id) : 0) + 1;
+
+        const { data: maxLlData, error: maxLlErr } = await db
+          .from('Line_list')
+          .select('id')
+          .order('id', { ascending: false })
+          .limit(1);
+        if (maxLlErr) throw new Error("Line_list MAX ID મેળવવામાં ભૂલ: " + maxLlErr.message);
+        let nextLlId = (maxLlData && maxLlData.length > 0 ? Number(maxLlData[0].id) : 0) + 1;
+
+        pipingJointsBatch.forEach(row => { row.id = nextPjId++; });
+        lineListBatch.forEach(row => { row.id = nextLlId++; });
 
         btn.innerText = `⏳ Inserting ${pipingJointsBatch.length} rows to piping_joints...`;
 
