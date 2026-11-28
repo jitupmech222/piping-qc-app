@@ -1,0 +1,974 @@
+﻿<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIN Number Issue Module | PipeFlow Sys</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --navy: #0b1329;
+      --card-bg: #ffffff;
+      --bg: #f1f5f9;
+      --border: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --mint-bg: #e6f9f3;
+      --mint-border: #a7f3d0;
+      --mint-text: #065f46;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP NAVBAR */
+    .top-navbar {
+      background: var(--navy);
+      color: white;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+
+    .top-navbar-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-back {
+      background: #ffffff;
+      color: var(--navy);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-back:hover { background: #f8fafc; color: var(--primary); }
+
+    /* WORKSPACE */
+    .full-workspace {
+      flex: 1;
+      width: 100%;
+      padding: 24px 32px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .card {
+      background: var(--card-bg);
+      padding: 24px 28px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      margin: 0;
+      color: #0f172a;
+      border-bottom: 1.5px solid #f1f5f9;
+      padding-bottom: 12px;
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 10px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: #ffffff;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 14px;
+      margin-bottom: 20px;
+    }
+
+    .inputs-3col-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 14px;
+      margin-bottom: 22px;
+    }
+
+    /* Multi-Select Box */
+    .lot-select-box {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+      margin-top: 4px;
+    }
+    .lot-options-list {
+      max-height: 170px;
+      overflow-y: auto;
+      border: 1px solid #f1f5f9;
+      border-radius: 6px;
+      padding: 6px;
+      margin-top: 6px;
+      background: #ffffff;
+    }
+    .lot-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-bottom: 1px solid #f8fafc;
+    }
+    .lot-item:hover { background: #f0fdf4; border-radius: 4px; }
+    .lot-item input[type="checkbox"] { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: var(--primary); }
+
+    .lot-item-balance {
+      background: #fffbeb;
+      border: 1px solid #fef3c7;
+      border-radius: 6px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    .lot-item-balance:hover { background: #fef3c7; }
+
+    /* Searchable SAP Dropdown */
+    .sap-search-wrapper { position: relative; margin-top: 4px; }
+    .sap-dropdown-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1.5px solid var(--primary);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+      margin-top: 2px;
+    }
+    .sap-dropdown-item {
+      padding: 9px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sap-dropdown-item:hover {
+      background: #f0fdfa;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    /* BANNERS */
+    .balance-banner {
+      background: var(--mint-bg);
+      border: 1.5px solid var(--mint-border);
+      border-radius: 10px;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    .balance-banner-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--mint-text);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .balance-banner-val {
+      font-size: 26px;
+      font-weight: 900;
+      color: #047857;
+      letter-spacing: -0.5px;
+    }
+
+    .btn-action-save {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-action-save:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn-action-save:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* Table Grid */
+    .table-container {
+      overflow-x: auto;
+      max-height: 45vh;
+      margin-top: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 12px; white-space: nowrap; }
+    th { background: #0f172a; color: white; font-weight: 700; position: sticky; top: 0; z-index: 10; text-align: center; }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    .badge-allocated { background: #dcfce7; color: #15803d; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+    .badge-skipped { background: #fee2e2; color: #dc2626; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+    .badge-partial { background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; }
+
+    @media (max-width: 900px) {
+      .full-workspace { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr; gap: 14px; }
+      .inputs-3col-grid { grid-template-columns: 1fr; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="top-navbar">
+    <div class="top-navbar-title">
+      <span>📋</span>
+      <span>MIN ISSUE & ALLOCATION CONSOLE</span>
+    </div>
+    <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+  </header>
+
+  <!-- Main Full Workspace -->
+  <main class="full-workspace">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1.5px solid #f1f5f9; padding-bottom: 12px;">
+        <h3 style="border:none; padding:0;">MIN Allocation</h3>
+        <span id="allocationModeBadge" style="background:#eff6ff; color:#2563eb; font-size:12px; font-weight:bold; padding:4px 10px; border-radius:20px;">Standard Lot Allocation</span>
+      </div>
+      
+      <div class="form-grid">
+        <!-- Option 1: Multi-Select Lot No with BALANCE MIN on Top -->
+        <div>
+          <label>Select Lot No:</label>
+          <div class="lot-select-box">
+            <input type="text" id="lotSearchInput" placeholder="🔍 Search Lot No..." oninput="filterLotCheckboxList(this.value)" style="margin-top:0; padding:8px 10px; font-size:12.5px;">
+            <div id="lotCheckboxList" class="lot-options-list">
+              <div style="padding:10px; text-align:center; color:#64748b;">⏳ Loading Lot Numbers...</div>
+            </div>
+          </div>
+          <small id="selectedLotDisplay" style="color:var(--primary); font-weight:700; margin-top:8px; display:block;">Selected: None</small>
+        </div>
+
+        <!-- Option 2: Searchable SAP Code -->
+        <div>
+          <label id="sapCodeLabel">Select Material SAP Code:</label>
+          <div class="sap-search-wrapper">
+            <input type="text" id="sapSearchInput" placeholder="🔍 Type SAP Code or Description..." oninput="handleSapSearchInput(this.value)" onfocus="showSapDropdown()" autocomplete="off" disabled>
+            <input type="hidden" id="selectedSapCodeVal">
+            <div id="sapDropdownList" class="sap-dropdown-list"></div>
+          </div>
+          <small id="sapDescDisplay" style="color:var(--text-muted); margin-top:8px; display:block; font-size:12px;">Description: -</small>
+        </div>
+      </div>
+
+      <!-- Option 3: Display Total Balance Available (Mint Banner) -->
+      <div class="balance-banner" id="bannerContainer">
+        <span class="balance-banner-title" id="bannerTitle">Total Balance MIN Qty</span>
+        <span class="balance-banner-val" id="totalBalanceVal">0.000</span>
+      </div>
+
+      <!-- Options 4, 5 & 6: 3-Column Inputs -->
+      <div class="inputs-3col-grid">
+        <div>
+          <label>Enter MIN No:</label>
+          <input type="text" id="inputMinNo" placeholder="e.g. 11035" disabled>
+        </div>
+        <div>
+          <label>Enter Total Issued MIN Qty to Allocate:</label>
+          <input type="number" id="inputIssuedMinQty" placeholder="e.g. 8" step="any" oninput="handleQtyInputChange()" disabled>
+        </div>
+        <div>
+          <label>Enter MIN Date:</label>
+          <input type="date" id="inputMinDate" disabled>
+        </div>
+      </div>
+
+      <button type="button" class="btn-action-save" id="btnSaveMin" onclick="executeBatchMinSave()" disabled>💾 SAVE</button>
+    </div>
+
+    <!-- Live Allocation Preview Table (For Standard Mode) -->
+    <div class="card" id="previewArea" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin:0; border:none; color:#0f766e;">🔍 Allocation Live Preview (<span id="previewRowCount">0</span> Rows)</h3>
+        <span id="allocationStatusTag" style="font-size:12px; font-weight:bold;"></span>
+      </div>
+      <p style="font-size:12.5px; color:#475569; margin-top:8px;" id="previewExplText">તમારા દાખલ કરેલા જથ્થા મુજબ સિસ્ટમે સચોટ કોમ્બિનેશન શોધીને રો ફાળવી છે.</p>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px; text-align:center;">Sr.</th>
+              <th>Spool No</th>
+              <th>Lot No</th>
+              <th>SAP Code</th>
+              <th>Material Description</th>
+              <th style="text-align:right;">Row MIN Qty</th>
+              <th style="text-align:center;">Allocation Status</th>
+              <th style="text-align:center; background:#0f766e; color:white;">Assigned MIN No</th>
+            </tr>
+          </thead>
+          <tbody id="previewTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let mtoRecords = [];
+    let sapMasterRecords = [];
+    let selectedLotSet = new Set();
+    let currentFilteredRows = [];
+    let allocatedBatchUpdates = [];
+    let currentAvailableSapList = [];
+    let isMismatchDetected = false;
+    
+    // Flag for Balance MIN mode
+    let isBalanceMinMode = false;
+    let selectedSapMasterItem = null;
+
+    // ૧. ઓથેન્ટિકેશન સુરક્ષા ચેક
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      if (user.username !== 'admin') {
+        alert("⚠️ માત્ર Admin પાસે જ MIN Update કરવાની પરમિશન છે!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      return true;
+    }
+
+    // ૨. ડેટા ફેચિંગ (MTO અને Sap_code બંને એકસાથે)
+    async function loadInitialData() {
+      if (!verifyAdminAccess()) return;
+      document.getElementById('inputMinDate').value = new Date().toISOString().split('T')[0];
+
+      try {
+        // Fetch MTO Records
+        let allMto = [];
+        let from = 0;
+        let hasMore = true;
+        while (hasMore) {
+          const { data, error } = await db.from('mto').select('*').order('id', { ascending: true }).range(from, from + 999);
+          if (error) throw error;
+          if (data && data.length > 0) {
+            allMto = allMto.concat(data);
+            from += 1000;
+            if (data.length < 1000) hasMore = false;
+          } else { hasMore = false; }
+        }
+        mtoRecords = allMto;
+
+        // Fetch SAP Master Records
+        const { data: sapData, error: sapErr } = await db.from('Sap_code').select('*').order('id', { ascending: true }).limit(3000);
+        if (sapErr) console.warn("SAP Master error:", sapErr.message);
+        sapMasterRecords = sapData || [];
+
+        buildLotCheckboxOptions();
+      } catch (err) {
+        alert("ડેટા લોડ કરવામાં ભૂલ આવી: " + err.message);
+      }
+    }
+
+    // ૩. Option 1: "⭐ BALANCE MIN" ને સૌથી ઉપર ડિસ્પ્લે કરવું
+    function buildLotCheckboxOptions() {
+      const lotMap = new Map();
+
+      mtoRecords.forEach(r => {
+        if (!r.lot_no) return;
+        const lot = String(r.lot_no).trim();
+        if (lot.toUpperCase() === 'BALANCE MIN') return;
+
+        const minNo = r.MIN_No ? String(r.MIN_No).trim() : '';
+        if (minNo === '' || minNo === '-' || minNo.toLowerCase() === 'null') {
+          const qty = parseFloat(String(r.MIN_qty || '0').replace(/[^0-9.]/g, '')) || 0;
+          lotMap.set(lot, (lotMap.get(lot) || 0) + qty);
+        }
+      });
+
+      const container = document.getElementById('lotCheckboxList');
+      const sortedLots = Array.from(lotMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+      let html = `
+        <div class="lot-item lot-item-balance">
+          <input type="checkbox" id="chk_balance_min" value="BALANCE MIN" onchange="onBalanceMinSelection(this.checked)">
+          <label for="chk_balance_min" style="cursor:pointer; margin:0; color:#b45309; font-weight:800;">
+            ⭐ BALANCE MIN <span style="font-size:11px; font-weight:normal; color:#92400e;">(Direct Stock Issue Mode)</span>
+          </label>
+        </div>
+      `;
+
+      sortedLots.forEach(([lot, bal], idx) => {
+        html += `
+          <div class="lot-item">
+            <input type="checkbox" class="chk-standard-lot" id="lot_chk_${idx}" value="${lot}" onchange="onStandardLotSelectionChange('${lot}', this.checked)">
+            <label for="lot_chk_${idx}" style="cursor:pointer; margin:0; font-weight:600;">
+              ${lot} <span style="color:#0f766e; font-size:11px;">(Bal: ${bal.toFixed(3)})</span>
+            </label>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function filterLotCheckboxList(searchTerm) {
+      const term = searchTerm.toLowerCase().trim();
+      document.querySelectorAll('#lotCheckboxList .lot-item').forEach(el => {
+        const text = el.innerText.toLowerCase();
+        el.style.display = text.includes(term) ? 'flex' : 'none';
+      });
+    }
+
+    // ૪. BALANCE MIN સિલેક્શન હેન્ડલર
+    function onBalanceMinSelection(isChecked) {
+      isBalanceMinMode = isChecked;
+
+      document.querySelectorAll('.chk-standard-lot').forEach(chk => {
+        chk.checked = false;
+        chk.disabled = isChecked;
+      });
+      selectedLotSet.clear();
+
+      const disp = document.getElementById('selectedLotDisplay');
+      const modeBadge = document.getElementById('allocationModeBadge');
+      const sapSearchInput = document.getElementById('sapSearchInput');
+      const bannerContainer = document.getElementById('bannerContainer');
+      const bannerTitle = document.getElementById('bannerTitle');
+
+      if (isChecked) {
+        disp.innerText = "Selected: ⭐ BALANCE MIN (Direct Stock Mode)";
+        modeBadge.innerText = "⭐ Direct Stock MIN Issue Mode";
+        modeBadge.style.background = "#fef3c7";
+        modeBadge.style.color = "#b45309";
+
+        bannerContainer.style.background = "#fffbeb";
+        bannerContainer.style.borderColor = "#fde68a";
+        bannerTitle.innerText = "Stock Status";
+        bannerTitle.style.color = "#92400e";
+        document.getElementById('totalBalanceVal').innerText = "Direct Add";
+
+        currentAvailableSapList = sapMasterRecords.map(item => ({
+          sap: item.MAT_SAP_CODE || item.Sap_Code || item.sap_code || '',
+          desc: item.MAT_Description || item.mat_description || '-',
+          size1: item.Size_1 || item.size_1 || '',
+          size2: item.Size_2 || item.size_2 || '',
+          unit: item.Unit || item.unit || 'NOS',
+          bal: null,
+          rawItem: item
+        })).filter(x => x.sap !== '');
+
+        sapSearchInput.disabled = false;
+        sapSearchInput.value = '';
+        sapSearchInput.placeholder = "🔍 Search from Sap_code Master...";
+        renderSapDropdownOptions(currentAvailableSapList);
+      } else {
+        disp.innerText = "Selected: None";
+        modeBadge.innerText = "Standard Lot Allocation";
+        modeBadge.style.background = "#eff6ff";
+        modeBadge.style.color = "#2563eb";
+
+        bannerContainer.style.background = "var(--mint-bg)";
+        bannerContainer.style.borderColor = "var(--mint-border)";
+        bannerTitle.innerText = "Total Balance MIN Qty";
+        bannerTitle.style.color = "var(--mint-text)";
+        document.getElementById('totalBalanceVal').innerText = "0.000";
+
+        resetLowerOptions();
+      }
+    }
+
+    // ૫. Standard Lot Selection Change
+    function onStandardLotSelectionChange(lotNo, isChecked) {
+      document.getElementById('chk_balance_min').checked = false;
+      isBalanceMinMode = false;
+
+      if (isChecked) selectedLotSet.add(lotNo);
+      else selectedLotSet.delete(lotNo);
+
+      const disp = document.getElementById('selectedLotDisplay');
+      const modeBadge = document.getElementById('allocationModeBadge');
+      modeBadge.innerText = "Standard Lot Allocation";
+      modeBadge.style.background = "#eff6ff";
+      modeBadge.style.color = "#2563eb";
+
+      if (selectedLotSet.size === 0) {
+        disp.innerText = "Selected: None";
+        resetLowerOptions();
+        return;
+      }
+
+      disp.innerText = `Selected (${selectedLotSet.size}): ${Array.from(selectedLotSet).join(', ')}`;
+      buildStandardSapCodeDropdown();
+    }
+
+    function buildStandardSapCodeDropdown() {
+      const sapSearchInput = document.getElementById('sapSearchInput');
+      const sapMap = new Map();
+
+      mtoRecords.forEach(r => {
+        if (!r.lot_no || !r.MAT_SAP_CODE) return;
+        const lot = String(r.lot_no).trim();
+        const minNo = r.MIN_No ? String(r.MIN_No).trim() : '';
+
+        if (selectedLotSet.has(lot) && (minNo === '' || minNo === '-' || minNo.toLowerCase() === 'null')) {
+          const sap = String(r.MAT_SAP_CODE).trim();
+          const desc = String(r.MAT_Description || '-').trim();
+          const qty = parseFloat(String(r.MIN_qty || '0').replace(/[^0-9.]/g, '')) || 0;
+
+          if (!sapMap.has(sap)) sapMap.set(sap, { desc: desc, totalBal: 0 });
+          sapMap.get(sap).totalBal += qty;
+        }
+      });
+
+      if (sapMap.size === 0) {
+        sapSearchInput.value = '';
+        sapSearchInput.placeholder = "-- No Balance Material in Selected Lots --";
+        sapSearchInput.disabled = true;
+        currentAvailableSapList = [];
+        return;
+      }
+
+      currentAvailableSapList = Array.from(sapMap.entries()).map(([sap, data]) => ({
+        sap: sap,
+        desc: data.desc,
+        bal: data.totalBal
+      }));
+
+      sapSearchInput.disabled = false;
+      sapSearchInput.value = '';
+      sapSearchInput.placeholder = "🔍 Type SAP Code or Description...";
+      renderSapDropdownOptions(currentAvailableSapList);
+    }
+
+    function renderSapDropdownOptions(list) {
+      const dropdown = document.getElementById('sapDropdownList');
+      if (list.length === 0) {
+        dropdown.innerHTML = '<div style="padding:10px; color:#94a3b8; text-align:center;">No Matching SAP Code Found</div>';
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      dropdown.innerHTML = list.slice(0, 100).map(item => `
+        <div class="sap-dropdown-item" onclick="selectSapCodeOption('${item.sap}')">
+          <div>
+            <span style="font-weight:bold; color:#0f172a;">${item.sap}</span>
+            <span style="color:#475569; margin-left:6px;">| ${item.desc}</span>
+          </div>
+          ${item.bal !== null ? `<span style="color:#0f766e; font-weight:bold; font-size:11.5px;">Bal: ${item.bal.toFixed(3)}</span>` : '<span style="color:#b45309; font-weight:bold; font-size:11px;">Master Item</span>'}
+        </div>
+      `).join('');
+    }
+
+    function showSapDropdown() {
+      if (currentAvailableSapList.length > 0) {
+        document.getElementById('sapDropdownList').style.display = 'block';
+      }
+    }
+
+    function handleSapSearchInput(term) {
+      const q = term.toLowerCase().trim();
+      const filtered = currentAvailableSapList.filter(item => 
+        item.sap.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)
+      );
+      renderSapDropdownOptions(filtered);
+      document.getElementById('sapDropdownList').style.display = 'block';
+    }
+
+    function selectSapCodeOption(sap) {
+      const item = currentAvailableSapList.find(x => x.sap === sap);
+      if (!item) return;
+
+      selectedSapMasterItem = item;
+      document.getElementById('selectedSapCodeVal').value = sap;
+      document.getElementById('sapSearchInput').value = `${item.sap} | ${item.desc}`;
+      document.getElementById('sapDescDisplay').innerText = `Description: ${item.desc} | Unit: ${item.unit || '-'} | Size: ${item.size1 || '-'}`;
+      document.getElementById('sapDropdownList').style.display = 'none';
+
+      document.getElementById('inputMinNo').disabled = false;
+      document.getElementById('inputIssuedMinQty').disabled = false;
+      document.getElementById('inputMinDate').disabled = false;
+      document.getElementById('btnSaveMin').disabled = false;
+
+      if (isBalanceMinMode) {
+        document.getElementById('totalBalanceVal').innerText = "Direct Add";
+        document.getElementById('previewArea').style.display = 'none';
+      } else {
+        currentFilteredRows = mtoRecords.filter(r => {
+          const lot = String(r.lot_no || '').trim();
+          const rowSap = String(r.MAT_SAP_CODE || '').trim();
+          const minNo = r.MIN_No ? String(r.MIN_No).trim() : '';
+          return selectedLotSet.has(lot) && rowSap === sap && (minNo === '' || minNo === '-' || minNo.toLowerCase() === 'null');
+        });
+
+        let totalBal = 0;
+        currentFilteredRows.forEach(r => {
+          const qty = parseFloat(String(r.MIN_qty || '0').replace(/[^0-9.]/g, '')) || 0;
+          totalBal += qty;
+        });
+
+        document.getElementById('totalBalanceVal').innerText = totalBal.toFixed(3);
+        calculateSmartAllocationPreview();
+      }
+    }
+
+    function handleQtyInputChange() {
+      if (!isBalanceMinMode) {
+        calculateSmartAllocationPreview();
+      }
+    }
+
+    // ૬. Standard Smart Subset Fit
+    function findExactSubsetCombination(rows, target) {
+      const targetClean = Math.round(target * 1000);
+      if (targetClean <= 0) return null;
+
+      const dp = new Map();
+      dp.set(0, []);
+      let operations = 0;
+      const maxOps = 150000;
+
+      for (let i = 0; i < rows.length; i++) {
+        const val = Math.round((parseFloat(rows[i].MIN_qty) || 0) * 1000);
+        if (val <= 0 || val > targetClean) continue;
+
+        const currentEntries = Array.from(dp.entries());
+        for (const [sum, indices] of currentEntries) {
+          operations++;
+          if (operations > maxOps) break;
+
+          const newSum = sum + val;
+          if (newSum === targetClean) return [...indices, i];
+
+          if (newSum < targetClean && !dp.has(newSum)) {
+            dp.set(newSum, [...indices, i]);
+          }
+        }
+        if (operations > maxOps) break;
+      }
+      return null;
+    }
+
+    function calculateSmartAllocationPreview() {
+      const minNoVal = document.getElementById('inputMinNo').value.trim() || 'PENDING';
+      const inputVal = parseFloat(document.getElementById('inputIssuedMinQty').value) || 0;
+      const previewArea = document.getElementById('previewArea');
+      const tbody = document.getElementById('previewTableBody');
+      const statusTag = document.getElementById('allocationStatusTag');
+
+      if (inputVal <= 0 || currentFilteredRows.length === 0) {
+        previewArea.style.display = 'none';
+        allocatedBatchUpdates = [];
+        return;
+      }
+
+      allocatedBatchUpdates = [];
+      const previewRowsHtml = [];
+      const exactIndices = findExactSubsetCombination(currentFilteredRows, inputVal);
+
+      if (exactIndices !== null) {
+        isMismatchDetected = false;
+        statusTag.innerHTML = `<span class="badge-allocated">✅ Exact Smart Fit Matched (100% Fit)</span>`;
+        const chosenSet = new Set(exactIndices);
+
+        currentFilteredRows.forEach((r, idx) => {
+          const qty = parseFloat(String(r.MIN_qty || '0').replace(/[^0-9.]/g, '')) || 0;
+          const isChosen = chosenSet.has(idx);
+          if (isChosen) allocatedBatchUpdates.push({ id: r.id, minNo: minNoVal });
+
+          previewRowsHtml.push(`
+            <tr style="${isChosen ? 'background:#f0fdf4;' : 'opacity:0.6;'}">
+              <td style="text-align:center; font-weight:bold;">${idx + 1}</td>
+              <td><b>${r.Spool_number || '-'}</b></td>
+              <td>${r.lot_no || '-'}</td>
+              <td>${r.MAT_SAP_CODE || '-'}</td>
+              <td>${r.MAT_Description || '-'}</td>
+              <td style="text-align:right; font-weight:bold;">${qty.toFixed(3)}</td>
+              <td style="text-align:center;">
+                ${isChosen ? '<span class="badge-allocated">Allocated</span>' : '<span class="badge-skipped">Skipped</span>'}
+              </td>
+              <td style="text-align:center; font-weight:bold; color:${isChosen ? '#0f766e' : '#94a3b8'};">
+                ${isChosen ? minNoVal : '-'}
+              </td>
+            </tr>
+          `);
+        });
+      } else {
+        isMismatchDetected = true;
+        statusTag.innerHTML = `<span class="badge-partial">⚠️ Allocation Mismatch (Sequential Order)</span>`;
+        let remaining = inputVal;
+
+        currentFilteredRows.forEach((r, idx) => {
+          const qty = parseFloat(String(r.MIN_qty || '0').replace(/[^0-9.]/g, '')) || 0;
+          let isChosen = false;
+
+          if (remaining > 0) {
+            allocatedBatchUpdates.push({ id: r.id, minNo: minNoVal });
+            remaining -= qty;
+            isChosen = true;
+          }
+
+          previewRowsHtml.push(`
+            <tr style="${isChosen ? 'background:#fffbeb;' : 'opacity:0.6;'}">
+              <td style="text-align:center; font-weight:bold;">${idx + 1}</td>
+              <td><b>${r.Spool_number || '-'}</b></td>
+              <td>${r.lot_no || '-'}</td>
+              <td>${r.MAT_SAP_CODE || '-'}</td>
+              <td>${r.MAT_Description || '-'}</td>
+              <td style="text-align:right; font-weight:bold;">${qty.toFixed(3)}</td>
+              <td style="text-align:center;">
+                ${isChosen ? '<span class="badge-partial">Sequential Fit</span>' : '<span class="badge-skipped">Remaining</span>'}
+              </td>
+              <td style="text-align:center; font-weight:bold; color:${isChosen ? '#b45309' : '#94a3b8'};">
+                ${isChosen ? minNoVal : '-'}
+              </td>
+            </tr>
+          `);
+        });
+      }
+
+      document.getElementById('previewRowCount').innerText = currentFilteredRows.length;
+      tbody.innerHTML = previewRowsHtml.join('');
+      previewArea.style.display = 'block';
+    }
+
+    // 🟢 ૭. SAVE EXECUTION (With Safe Max-ID Calculation to Prevent duplicate key error)
+    async function executeBatchMinSave() {
+      const minNo = document.getElementById('inputMinNo').value.trim();
+      const minDate = document.getElementById('inputMinDate').value;
+      const inputVal = parseFloat(document.getElementById('inputIssuedMinQty').value) || 0;
+      const saveBtn = document.getElementById('btnSaveMin');
+
+      if (!minNo || !minDate) {
+        return alert("⚠️ કૃપા કરીને MIN No અને MIN Date બંને દાખલ કરો!");
+      }
+      if (inputVal <= 0) {
+        return alert("⚠️ કૃપા કરીને યોગ્ય MIN Qty દાખલ કરો!");
+      }
+
+      // ==========================================
+      // CASE A: 🌟 BALANCE MIN MODE (SAFE INSERT NEW ROW)
+      // ==========================================
+      if (isBalanceMinMode) {
+        if (!selectedSapMasterItem) {
+          return alert("⚠️ કૃપા કરીને પહેલા Sap_code માસ્ટરમાંથી Material SAP Code સિલેક્ટ કરો!");
+        }
+
+        const confirmMsg = `🛡️ Confirm Direct Stock MIN Issue:\n\n` +
+          `• Lot No: BALANCE MIN\n` +
+          `• SAP Code: ${selectedSapMasterItem.sap}\n` +
+          `• Description: ${selectedSapMasterItem.desc}\n` +
+          `• Issued MIN Qty: ${inputVal}\n` +
+          `• MIN No: ${minNo}\n` +
+          `• Date: ${minDate}\n\n` +
+          `શું તમે 'mto' ટેબલમાં આ નવી રો ઉમેરવા માંગો છો?`;
+
+        if (!confirm(confirmMsg)) return;
+
+        saveBtn.disabled = true;
+        saveBtn.innerText = "⏳ Finding next ID and inserting to mto...";
+
+        try {
+          // 🟢 1. Calculate Maximum ID currently in 'mto' table
+          const { data: maxRows, error: maxErr } = await db
+            .from('mto')
+            .select('id')
+            .order('id', { ascending: false })
+            .limit(1);
+
+          let nextId = 1;
+          if (maxRows && maxRows.length > 0 && maxRows[0].id) {
+            nextId = Number(maxRows[0].id) + 1;
+          }
+
+          // 🟢 2. Build payload with explicit nextId (Guarantees NO duplicate key error)
+          const newRowPayload = {
+            id: nextId,
+            Spool_number: null,
+            Drawing_no: null,
+            MAT_SAP_CODE: selectedSapMasterItem.sap,
+            Size_1: selectedSapMasterItem.size1 || null,
+            Size_2: selectedSapMasterItem.size2 || null,
+            Unit: selectedSapMasterItem.unit || 'NOS',
+            MAT_Description: selectedSapMasterItem.desc || null,
+            lot_no: "BALANCE MIN",
+            MIN_No: minNo,
+            MIN_Date: minDate,
+            MIN_qty: inputVal
+          };
+
+          const { error: insErr } = await db.from('mto').insert([newRowPayload]);
+          if (insErr) throw insErr;
+
+          alert(`🎉 સફળતાપૂર્વક 'mto' ટેબલમાં નવી રો (ID: ${nextId}, Lot No: BALANCE MIN) સાથે ઉમેરાઈ ગઈ છે!\n\nMIN No: ${minNo} | Qty: ${inputVal}`);
+          window.location.reload();
+
+        } catch (err) {
+          console.error(err);
+          alert("❌ એરર આવી: " + err.message);
+          saveBtn.disabled = false;
+          saveBtn.innerText = "💾 SAVE";
+        }
+        return;
+      }
+
+      // ==========================================
+      // CASE B: STANDARD LOT MODE (BATCH UPDATE)
+      // ==========================================
+      if (allocatedBatchUpdates.length === 0) {
+        return alert("⚠️ ફાળવણી કરવા માટે કોઈ રો સિલેક્ટ થઈ નથી!");
+      }
+
+      if (isMismatchDetected) {
+        const proceed = confirm(`⚠️ Allocation is mismatch!\n\nદાખલ કરેલ જથ્થો (${inputVal}) ઉપલબ્ધ રો ના સચોટ માપ સાથે મેળ ખાતો નથી.\n\nશું તમે standard allocation સાથે આગળ વધવા માંગો છો?`);
+        if (!proceed) return;
+      } else {
+        if (!confirm(`શું તમે ખરેખર ${allocatedBatchUpdates.length} રો માં MIN No: "${minNo}" Save કરવા માંગો છો?`)) return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.innerText = "⏳ Saving Updates to Database...";
+
+      try {
+        const updateBatch = allocatedBatchUpdates.map(item => ({
+          id: item.id,
+          MIN_No: minNo,
+          MIN_Date: minDate
+        }));
+
+        const batchSize = 50;
+        for (let i = 0; i < updateBatch.length; i += batchSize) {
+          const chunk = updateBatch.slice(i, i + batchSize);
+          const { error } = await db.from('mto').upsert(chunk, { onConflict: 'id' });
+          if (error) throw error;
+        }
+
+        alert(`🎉 સફળતાપૂર્વક ${updateBatch.length} MTO રો માં MIN No "${minNo}" અને MIN Date અપડેટ થઈ ગયા!`);
+        window.location.reload();
+      } catch (err) {
+        console.error(err);
+        alert("સેવ કરવામાં ભૂલ આવી: " + err.message);
+        saveBtn.disabled = false;
+        saveBtn.innerText = "💾 SAVE";
+      }
+    }
+
+    function resetLowerOptions() {
+      const sapInput = document.getElementById('sapSearchInput');
+      if (sapInput) {
+        sapInput.value = '';
+        sapInput.placeholder = '-- First Select Lot No --';
+        sapInput.disabled = true;
+      }
+      document.getElementById('selectedSapCodeVal').value = '';
+      document.getElementById('sapDropdownList').style.display = 'none';
+      document.getElementById('sapDescDisplay').innerText = 'Description: -';
+      document.getElementById('totalBalanceVal').innerText = '0.000';
+      document.getElementById('inputMinNo').value = '';
+      document.getElementById('inputMinNo').disabled = true;
+      document.getElementById('inputIssuedMinQty').value = '';
+      document.getElementById('inputIssuedMinQty').disabled = true;
+      document.getElementById('inputMinDate').disabled = true;
+      document.getElementById('btnSaveMin').disabled = true;
+      document.getElementById('previewArea').style.display = 'none';
+      currentFilteredRows = [];
+      allocatedBatchUpdates = [];
+      currentAvailableSapList = [];
+      selectedSapMasterItem = null;
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.sap-search-wrapper')) {
+        const drop = document.getElementById('sapDropdownList');
+        if (drop) drop.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', loadInitialData);
+  </script>
+</body>
+</html>
+

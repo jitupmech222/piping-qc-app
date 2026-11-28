@@ -1,0 +1,765 @@
+﻿<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IGP Issue & Allocation Console</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --navy: #0b1329;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --teal: #0d9488;
+      --teal-hover: #0f766e;
+      --mint-bg: #e6f9f3;
+      --mint-border: #a7f3d0;
+      --mint-text: #065f46;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: #f1f5f9;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 🟢 1. FULL WIDTH TOP NAVBAR (MATCHING MIN PHOTO) */
+    .top-navbar {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+    }
+
+    .top-navbar-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-back {
+      background: #ffffff !important;
+      color: #0b1329 !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-back:hover { 
+      background: #f8fafc !important; 
+      color: var(--teal) !important; 
+    }
+
+    /* 🟢 2. FULL DISPLAY WORKSPACE */
+    .full-workspace {
+      flex: 1;
+      width: 100%;
+      padding: 24px 32px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .main-alloc-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      padding: 24px 28px;
+      width: 100%;
+    }
+
+    .card-heading {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      border-bottom: 1.5px solid #f1f5f9;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    /* 🟢 3. TOP 2-COLUMN SELECTOR GRID */
+    .selector-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: #ffffff;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+    }
+
+    /* MIN Selection Vertical Scrollbox */
+    .scrollable-select-box {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      margin-top: 8px;
+      height: 160px;
+      overflow-y: auto;
+      background: #ffffff;
+      padding: 6px 10px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px;
+      font-size: 12.5px;
+      border-bottom: 1px solid #f8fafc;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-item:hover { background: #f0fdf4; border-radius: 4px; }
+    .checkbox-item input[type="checkbox"] { cursor: pointer; accent-color: var(--teal); width: 14px; height: 14px; }
+    .item-bal-text { font-size: 11.5px; color: var(--teal); font-weight: 600; margin-left: 4px; }
+
+    .selected-summary-text {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      margin-top: 8px;
+    }
+
+    /* Searchable SAP Dropdown Box */
+    .sap-search-wrap { position: relative; }
+    .sap-dropdown-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 200px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1.5px solid var(--teal);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      z-index: 1000;
+      display: none;
+      margin-top: 2px;
+    }
+    .sap-dropdown-item {
+      padding: 9px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+    }
+    .sap-dropdown-item:hover { background: #f0fdfa; color: var(--teal-hover); font-weight: bold; }
+
+    /* 🟢 4. FULL WIDTH MINT BANNER (TOTAL BALANCE) */
+    .mint-balance-banner {
+      background: var(--mint-bg);
+      border: 1.5px solid var(--mint-border);
+      border-radius: 10px;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+    }
+
+    .mint-label {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--mint-text);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .mint-val {
+      font-size: 26px;
+      font-weight: 900;
+      color: #047857;
+      letter-spacing: -0.5px;
+    }
+
+    /* 🟢 5. 3-COLUMN BOTTOM INPUTS */
+    .bottom-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    /* 🟢 6. FULL WIDTH SAVE BUTTON (MIN STYLE) */
+    .btn-save-full {
+      width: 100%;
+      padding: 13px;
+      background: var(--teal);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-save-full:hover { background: var(--teal-hover); transform: translateY(-1px); }
+    .btn-save-full:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* 🟢 7. FIFO ALLOCATION PREVIEW TABLE */
+    .preview-card {
+      margin-top: 24px;
+      border-top: 1.5px dashed var(--border);
+      padding-top: 18px;
+      display: none;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      max-height: 40vh;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { background: #0f172a; color: #ffffff; padding: 10px; font-weight: 700; text-align: center; position: sticky; top: 0; }
+    td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+    .badge-alloc { background: #fef08a; color: #854d0e; padding: 2px 8px; border-radius: 4px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="top-navbar">
+    <div class="top-navbar-title">
+      <span>📦</span>
+      <span>IGP ISSUE & ALLOCATION CONSOLE</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span id="adminSessionTag" style="font-size:12px; color:#94a3b8; font-weight:600;"></span>
+      
+      <!-- 🟢 અહીં ક્લાસ btn-back હોવો જોઈએ જેથી બટન સફેદ દેખાય -->
+      <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+    </div>
+  </header>
+
+  <!-- Full Display Workspace -->
+  <main class="full-workspace">
+    <div class="main-alloc-card">
+      <div class="card-heading">IGP Allocation</div>
+
+      <!-- Top 2-Column Selectors -->
+      <div class="selector-grid">
+        
+        <!-- Column 1: Select MIN No with live balance -->
+        <div>
+          <label>Select MIN No:</label>
+          <input type="text" id="minFilterInput" class="search-input" placeholder="🔍 Search MIN No..." oninput="handleMinSearch(this.value)">
+          <div class="scrollable-select-box" id="minCheckboxContainer">
+            <div style="padding:10px; color:#94a3b8; font-size:12px;">Loading MIN records...</div>
+          </div>
+          <div class="selected-summary-text" id="selectedMinDisplay">Selected: None</div>
+        </div>
+
+        <!-- Column 2: Select Material SAP Code -->
+        <div>
+          <label>Select Material SAP Code:</label>
+          <div class="sap-search-wrap">
+            <input type="text" id="sapSearchInput" class="search-input" placeholder="🔍 Type SAP Code or Description..." oninput="handleSapSearch(this.value)" onfocus="showSapDropdown()" autocomplete="off" disabled>
+            <input type="hidden" id="selectedSapCodeVal">
+            <div id="sapDropdownList" class="sap-dropdown-list"></div>
+          </div>
+          <small id="sapDescText" style="color:var(--text-muted); margin-top:8px; display:block; font-size:12px;">Description: -</small>
+        </div>
+
+      </div>
+
+      <!-- Full Width Mint Balance Banner -->
+      <div class="mint-balance-banner">
+        <span class="mint-label">TOTAL BALANCE MIN QTY</span>
+        <span class="mint-val" id="dispTotalBalance">0.000</span>
+      </div>
+
+      <!-- 3-Column Inputs Row -->
+      <div class="bottom-inputs-grid">
+        <div>
+          <label>Enter IGP No:</label>
+          <input type="text" id="inputIgpNo" class="search-input" placeholder="e.g. IGP-1025" disabled>
+        </div>
+        <div>
+          <label>Enter Total Issued Qty to Allocate:</label>
+          <input type="number" id="inputIssuedQty" class="search-input" step="any" min="0" placeholder="e.g. 8" oninput="calculateFifoAllocation()" disabled>
+        </div>
+        <div>
+          <label>Enter IGP Date:</label>
+          <input type="date" id="inputIgpDate" class="search-input" disabled>
+        </div>
+      </div>
+
+      <!-- Full Width Save Button -->
+      <button type="button" class="btn-save-full" id="btnSaveIgp" onclick="executeSaveIgp()" disabled>
+        💾 SAVE
+      </button>
+
+      <!-- FIFO Allocation Preview Section -->
+      <div class="preview-card" id="previewContainerCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h4 style="margin:0; font-size:14px; color:#0f172a;">📋 Allocation Distribution Preview (FIFO Order)</h4>
+          <span style="font-size:12px; font-weight:bold; color:var(--teal);" id="previewRowsCount">0 Row(s)</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Sr.</th>
+                <th>ID</th>
+                <th>Drawing No</th>
+                <th>Spool No</th>
+                <th>MIN No</th>
+                <th>MIN Qty</th>
+                <th>Old Issued</th>
+                <th>Pending Bal</th>
+                <th>Allocated Now</th>
+                <th>Final Issued Qty</th>
+              </tr>
+            </thead>
+            <tbody id="previewTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allMtoRows = [];
+    let pendingMinMap = new Map(); // minNo -> totalPending
+    let selectedMinNumbers = [];
+    let availableSapCodes = [];
+    let selectedSapCode = "";
+    let matchingPendingRows = [];
+    let plannedAllocation = [];
+
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      if (user.username !== 'admin') {
+        alert("⚠️ માત્ર Admin પાસે જ આ પેજ વાપરવાની પરમિશન છે!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      document.getElementById('adminSessionTag').innerText = `Admin: ${user.name}`;
+      return true;
+    }
+
+    function parseNum(val) {
+      if (val === null || val === undefined) return 0;
+      const str = String(val).trim().replace(/[^0-9.]/g, '');
+      const num = parseFloat(str);
+      return isNaN(num) ? 0 : num;
+    }
+
+    // 1. Fetch All MTO Rows (Batch read)
+    async function loadMtoData() {
+      try {
+        let allRows = [];
+        let from = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const { data, error } = await db
+            .from('mto')
+            .select('*')
+            .order('id', { ascending: true })
+            .range(from, from + 999);
+
+          if (error) throw error;
+          if (data && data.length > 0) {
+            allRows = allRows.concat(data);
+            from += 1000;
+            if (data.length < 1000) hasMore = false;
+          } else {
+            hasMore = false;
+          }
+        }
+
+        allMtoRows = allRows;
+        buildMinCheckboxList();
+
+      } catch (err) {
+        console.error(err);
+        alert("❌ Error fetching MTO records: " + err.message);
+      }
+    }
+
+    // 2. Build MIN List with pending balance shown exactly like photo
+    function buildMinCheckboxList() {
+      pendingMinMap.clear();
+
+      allMtoRows.forEach(r => {
+        const minNo = String(r.MIN_No || '').trim();
+        if (!minNo || minNo.toLowerCase() === 'null' || minNo === '-') return;
+
+        const minQ = parseNum(r.MIN_qty);
+        const issuedQ = parseNum(r.Issued_qty);
+        const bal = minQ - issuedQ;
+
+        if (bal > 0) {
+          pendingMinMap.set(minNo, (pendingMinMap.get(minNo) || 0) + bal);
+        }
+      });
+
+      renderMinList(Array.from(pendingMinMap.keys()).sort());
+    }
+
+    function renderMinList(minKeys) {
+      const box = document.getElementById('minCheckboxContainer');
+      if (minKeys.length === 0) {
+        box.innerHTML = '<div style="padding:10px; color:#15803d; font-size:12px;">🎉 કોઈ પેન્ડિંગ MIN બાકી નથી!</div>';
+        return;
+      }
+
+      box.innerHTML = minKeys.map(minNo => {
+        const balVal = (pendingMinMap.get(minNo) || 0).toFixed(3);
+        const isChecked = selectedMinNumbers.includes(minNo);
+        return `
+          <label class="checkbox-item">
+            <input type="checkbox" value="${minNo}" onchange="onMinCheckChanged()" ${isChecked ? 'checked' : ''}>
+            <span><b>${minNo}</b></span>
+            <span class="item-bal-text">(Bal: ${balVal})</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function handleMinSearch(term) {
+      const q = term.trim().toLowerCase();
+      const allMins = Array.from(pendingMinMap.keys()).sort();
+      const filtered = allMins.filter(m => m.toLowerCase().includes(q));
+      renderMinList(filtered);
+    }
+
+    // 3. Selection Changed -> Update Available SAP Codes
+    function onMinCheckChanged() {
+      const checks = document.querySelectorAll('#minCheckboxContainer input[type="checkbox"]:checked');
+      selectedMinNumbers = Array.from(checks).map(c => c.value);
+
+      const summaryText = document.getElementById('selectedMinDisplay');
+      summaryText.innerText = selectedMinNumbers.length ? `Selected: ${selectedMinNumbers.join(', ')}` : 'Selected: None';
+
+      const sapInput = document.getElementById('sapSearchInput');
+      sapInput.value = '';
+      document.getElementById('selectedSapCodeVal').value = '';
+      document.getElementById('sapDescText').innerText = 'Description: -';
+      selectedSapCode = "";
+
+      if (selectedMinNumbers.length === 0) {
+        sapInput.disabled = true;
+        resetInputs();
+        return;
+      }
+
+      // Filter unique SAP Codes under selected MINs
+      const sapMap = new Map();
+      allMtoRows.forEach(r => {
+        const minNo = String(r.MIN_No || '').trim();
+        if (selectedMinNumbers.includes(minNo)) {
+          const sap = String(r.MAT_SAP_CODE || '').trim();
+          const minQ = parseNum(r.MIN_qty);
+          const issuedQ = parseNum(r.Issued_qty);
+
+          if (sap && minQ > issuedQ) {
+            sapMap.set(sap, r.MAT_Description || '-');
+          }
+        }
+      });
+
+      availableSapCodes = Array.from(sapMap.entries()).map(([code, desc]) => ({ code, desc }));
+
+      sapInput.disabled = availableSapCodes.length === 0;
+      sapInput.placeholder = availableSapCodes.length ? "🔍 Type SAP Code or Description..." : "No pending SAP code found";
+      resetInputs();
+    }
+
+    // Searchable SAP Dropdown
+    function showSapDropdown() {
+      const list = document.getElementById('sapDropdownList');
+      if (availableSapCodes.length === 0) { list.style.display = 'none'; return; }
+
+      list.innerHTML = availableSapCodes.map(s => `
+        <div class="sap-dropdown-item" onclick="onPickSap('${s.code}', '${encodeURIComponent(s.desc)}')">
+          <span style="font-weight:bold;">${s.code}</span>
+          <span style="font-size:11px; color:#64748b; margin-left:8px;">${s.desc}</span>
+        </div>
+      `).join('');
+      list.style.display = 'block';
+    }
+
+    function handleSapSearch(val) {
+      const q = val.trim().toLowerCase();
+      const list = document.getElementById('sapDropdownList');
+      if (!q) { showSapDropdown(); return; }
+
+      const matched = availableSapCodes.filter(s => s.code.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q));
+      if (matched.length === 0) {
+        list.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px;">No matching SAP code</div>';
+        list.style.display = 'block';
+        return;
+      }
+
+      list.innerHTML = matched.map(s => `
+        <div class="sap-dropdown-item" onclick="onPickSap('${s.code}', '${encodeURIComponent(s.desc)}')">
+          <span style="font-weight:bold;">${s.code}</span>
+          <span style="font-size:11px; color:#64748b; margin-left:8px;">${s.desc}</span>
+        </div>
+      `).join('');
+      list.style.display = 'block';
+    }
+
+    function onPickSap(code, encDesc) {
+      selectedSapCode = code;
+      const desc = decodeURIComponent(encDesc);
+      document.getElementById('sapSearchInput').value = code;
+      document.getElementById('selectedSapCodeVal').value = code;
+      document.getElementById('sapDescText').innerText = `Description: ${desc}`;
+      document.getElementById('sapDropdownList').style.display = 'none';
+
+      calculateAvailableBalance();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.sap-search-wrap')) {
+        document.getElementById('sapDropdownList').style.display = 'none';
+      }
+    });
+
+    // 4. Calculate Available Balance for Selected MIN + SAP
+    function calculateAvailableBalance() {
+      matchingPendingRows = allMtoRows.filter(r => {
+        const minNo = String(r.MIN_No || '').trim();
+        const sap = String(r.MAT_SAP_CODE || '').trim();
+        const minQ = parseNum(r.MIN_qty);
+        const issuedQ = parseNum(r.Issued_qty);
+
+        return selectedMinNumbers.includes(minNo) && sap === selectedSapCode && minQ > issuedQ;
+      });
+
+      matchingPendingRows.sort((a, b) => a.id - b.id);
+
+      let totalBal = 0;
+      matchingPendingRows.forEach(r => {
+        totalBal += (parseNum(r.MIN_qty) - parseNum(r.Issued_qty));
+      });
+
+      totalBal = Math.round(totalBal * 1000) / 1000;
+      document.getElementById('dispTotalBalance').innerText = totalBal.toFixed(3);
+
+      const hasBal = totalBal > 0;
+      document.getElementById('inputIgpNo').disabled = !hasBal;
+      document.getElementById('inputIssuedQty').disabled = !hasBal;
+      document.getElementById('inputIgpDate').disabled = !hasBal;
+
+      document.getElementById('inputIgpDate').value = new Date().toISOString().split('T')[0];
+      calculateFifoAllocation();
+    }
+
+    function resetInputs() {
+      document.getElementById('dispTotalBalance').innerText = '0.000';
+      document.getElementById('inputIgpNo').value = '';
+      document.getElementById('inputIgpNo').disabled = true;
+      document.getElementById('inputIssuedQty').value = '';
+      document.getElementById('inputIssuedQty').disabled = true;
+      document.getElementById('inputIgpDate').value = '';
+      document.getElementById('inputIgpDate').disabled = true;
+      document.getElementById('btnSaveIgp').disabled = true;
+      document.getElementById('previewContainerCard').style.display = 'none';
+    }
+
+    // 5. Calculate FIFO Allocation
+    function calculateFifoAllocation() {
+      const qtyInput = document.getElementById('inputIssuedQty');
+      const val = parseFloat(qtyInput.value);
+      const previewCard = document.getElementById('previewContainerCard');
+      const tbody = document.getElementById('previewTableBody');
+
+      if (isNaN(val) || val <= 0 || matchingPendingRows.length === 0) {
+        previewCard.style.display = 'none';
+        document.getElementById('btnSaveIgp').disabled = true;
+        return;
+      }
+
+      let remainingToAllocate = val;
+      plannedAllocation = [];
+
+      matchingPendingRows.forEach((r, idx) => {
+        if (remainingToAllocate <= 0 && idx < matchingPendingRows.length - 1) return;
+
+        const minQ = parseNum(r.MIN_qty);
+        const oldIssued = parseNum(r.Issued_qty);
+        const pendingBal = Math.round((minQ - oldIssued) * 1000) / 1000;
+
+        let allocNow = 0;
+
+        if (idx === matchingPendingRows.length - 1) {
+          allocNow = Math.round(remainingToAllocate * 1000) / 1000;
+          remainingToAllocate = 0;
+        } else {
+          allocNow = Math.min(remainingToAllocate, pendingBal);
+          allocNow = Math.round(allocNow * 1000) / 1000;
+          remainingToAllocate = Math.round((remainingToAllocate - allocNow) * 1000) / 1000;
+        }
+
+        const finalIssued = Math.round((oldIssued + allocNow) * 1000) / 1000;
+
+        plannedAllocation.push({
+          id: r.id,
+          drawingNo: r.Drawing_no || '-',
+          spoolNo: r.Spool_number || '-',
+          minNo: r.MIN_No || '-',
+          minQty: minQ,
+          oldIssued: oldIssued,
+          pendingBal: pendingBal,
+          allocNow: allocNow,
+          finalIssued: finalIssued
+        });
+      });
+
+      plannedAllocation = plannedAllocation.filter(p => p.allocNow > 0);
+
+      tbody.innerHTML = plannedAllocation.map((p, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><b>#${p.id}</b></td>
+          <td>${p.drawingNo}</td>
+          <td><b>${p.spoolNo}</b></td>
+          <td>${p.minNo}</td>
+          <td>${p.minQty}</td>
+          <td>${p.oldIssued}</td>
+          <td style="color:#c2410c; font-weight:bold;">${p.pendingBal}</td>
+          <td><span class="badge-alloc">+${p.allocNow}</span></td>
+          <td style="color:#15803d; font-weight:bold;">${p.finalIssued}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('previewRowsCount').innerText = `${plannedAllocation.length} Row(s)`;
+      previewCard.style.display = 'block';
+      document.getElementById('btnSaveIgp').disabled = plannedAllocation.length === 0;
+    }
+
+    // 6. Execute Save to Supabase (Safe & Exact)
+    async function executeSaveIgp() {
+      const igpNo = document.getElementById('inputIgpNo').value.trim();
+      const igpDate = document.getElementById('inputIgpDate').value;
+
+      if (!igpNo) return alert('⚠️ કૃપા કરીને IGP No દાખલ કરો!');
+      if (!igpDate) return alert('⚠️ કૃપા કરીને IGP Date પસંદ કરો!');
+      if (plannedAllocation.length === 0) return alert('⚠️ કોઈ જથ્થો ફાળવાયેલ નથી!');
+
+      if (!confirm(`શું તમે ${plannedAllocation.length} રેકોર્ડ્સ માટે IGP No: "${igpNo}" સેવ કરવા માંગો છો?`)) return;
+
+      const btn = document.getElementById('btnSaveIgp');
+      btn.innerText = '⏳ Saving to Database...';
+      btn.disabled = true;
+
+      try {
+        for (const item of plannedAllocation) {
+          const { error } = await db
+            .from('mto')
+            .update({
+              Issued_qty: item.finalIssued,
+              IGP_No: igpNo,
+              IGP_Date: igpDate
+            })
+            .eq('id', item.id);
+
+          if (error) throw error;
+        }
+
+        alert(`✅ સફળતાપૂર્વક ${plannedAllocation.length} રો માં IGP સેવ થઈ ગયું!`);
+
+        await loadMtoData();
+        resetInputs();
+        document.getElementById('sapSearchInput').value = '';
+        selectedMinNumbers = [];
+        const checks = document.querySelectorAll('#minCheckboxContainer input[type="checkbox"]');
+        checks.forEach(c => c.checked = false);
+        document.getElementById('selectedMinDisplay').innerText = 'Selected: None';
+
+      } catch (err) {
+        console.error(err);
+        alert('❌ Error: ' + err.message);
+      } finally {
+        btn.innerText = '💾 SAVE';
+        btn.disabled = false;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (verifyAdminAccess()) {
+        loadMtoData();
+      }
+    });
+  </script>
+</body>
+</html>
+

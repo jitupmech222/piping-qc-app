@@ -1,0 +1,2729 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PFS | Piping QC & Operations Management Console</title>
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Excel Backup માટે ExcelJS લાઇબ્રેરી -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <!-- Live Charts માટે Chart.js લાઇબ્રેરી -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --sidebar-bg: #090e1f;
+      --sidebar-surface: #0f172a;
+      --sidebar-border: rgba(255, 255, 255, 0.08);
+      --sidebar-active: #0d9488;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-subtle: #f1f5f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --teal: #0d9488;
+      --teal-hover: #0f766e;
+      --indigo: #4f46e5;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --card-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      --card-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+      --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* =========================================================
+       🟢 PROFESSIONAL ENTERPRISE SPLIT LOGIN SCREEN
+    ========================================================= */
+    #loginOverlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #0f172a;
+      z-index: 99999;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .split-login-wrapper {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+    }
+
+    .login-form-pane, .login-left-pane {
+      width: 380px;
+      min-width: 340px;
+      height: 100vh;
+      padding: 42px 34px 24px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start; /* Shifted to top side */
+      background: #ffffff;
+      border-left: 1px solid #e2e8f0;
+      box-shadow: -10px 0 35px rgba(15, 23, 42, 0.06);
+      z-index: 10;
+      flex-shrink: 0;
+      position: relative;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .login-brand-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .login-brand-img {
+      height: 52px;
+      width: auto;
+      max-width: 62px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.1));
+    }
+
+    .login-brand-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+    }
+
+    .login-brand-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .welcome-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.6px;
+      margin-bottom: 6px;
+    }
+
+    .welcome-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .login-error-card {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 11px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.08);
+    }
+
+    .login-form-group {
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .login-form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 7px;
+    }
+
+    .modern-input, .modern-select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #0f172a;
+      background: #f8fafc;
+      transition: var(--transition-smooth);
+      outline: none;
+    }
+
+    .modern-input:focus, .modern-select:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Password Input with Eye Toggle */
+    .password-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrapper .modern-input {
+      padding-right: 48px;
+    }
+
+    .btn-toggle-password {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s;
+    }
+    .btn-toggle-password:hover {
+      color: #0f172a;
+    }
+
+    .btn-login-modern {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      transition: var(--transition-smooth);
+      margin-top: 10px;
+    }
+
+    .btn-login-modern:hover {
+      background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+      transform: translateY(-2px);
+    }
+    .btn-login-modern:active {
+      transform: translateY(0);
+    }
+
+    .login-sys-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #15803d;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+
+    .status-pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulseGreen 2s infinite;
+    }
+
+    @keyframes pulseGreen {
+      0% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+      }
+    }
+
+    .login-footer-note {
+      margin-top: 22px;
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Left Dashboard Showcase Area (20% - 55% - 25% Space Distribution) */
+    .login-preview-pane, .login-right-pane {
+      flex: 1;
+      height: 100vh;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px 20px;
+      box-sizing: border-box;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .login-preview-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    /* 1. Top KPI Row - Exactly 20% of vertical space */
+    .login-kpi-row {
+      flex: 20 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .login-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+      box-sizing: border-box;
+      min-height: 0;
+    }
+
+    .login-kpi-label {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .login-kpi-value {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #0f172a;
+      text-align: center;
+    }
+
+    /* 2. Center Charts Row - Exactly 55% of vertical space */
+    .login-charts-row {
+      flex: 55 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .login-chart-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-sizing: border-box;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .login-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .login-chart-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.2px;
+    }
+
+    /* 3. Bottom Quick Operations Hub - Exactly 25% of vertical space */
+    .login-hub-container {
+      flex: 25 1 0;
+      min-height: 0;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      box-sizing: border-box;
+    }
+
+    .login-hub-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.2px;
+      flex-shrink: 0;
+    }
+
+    .login-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .login-hub-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      transition: var(--transition-smooth);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-sizing: border-box;
+    }
+
+    .login-hub-card:hover {
+      border-color: #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .login-hub-card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      text-align: center;
+      letter-spacing: -0.2px;
+    }
+
+    .login-hub-card-desc {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 6px;
+      width: 100%;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    @media (max-width: 992px) {
+      .login-preview-pane, .login-right-pane { display: none; }
+      .login-form-pane, .login-left-pane { width: 100%; min-width: 100%; border: none; padding: 32px 24px; }
+    }
+
+    /* =========================================================
+       SIDEBAR & WORKSPACE STYLES (PRO INDUSTRIAL THEME)
+    ========================================================= */
+    .sidebar {
+      width: 330px;
+      background: linear-gradient(180deg, var(--sidebar-bg) 0%, #060914 100%);
+      color: var(--text-dim);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 22px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      z-index: 100;
+      overflow-y: auto;
+      border-right: 1px solid var(--sidebar-border);
+      transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .sidebar.collapsed {
+      margin-left: -330px;
+      transform: translateX(-100%);
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 20px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo-img {
+      height: 48px;
+      width: auto;
+      max-width: 58px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      line-height: 1.2;
+    }
+    .brand-subtitle {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--teal);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .btn-toggle-in {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #94a3b8;
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .btn-toggle-in:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .sidebar-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #475569;
+      margin: 18px 12px 8px 12px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      margin-bottom: 4px;
+      text-decoration: none;
+    }
+    .nav-item span:first-child {
+      font-size: 18px;
+    }
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      transform: translateX(2px);
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.4);
+    }
+
+    .nav-item .chevron {
+      margin-left: auto;
+      font-size: 14px;
+      transition: transform 0.25s ease;
+      display: inline-block;
+    }
+
+    .sub-nav-group {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding: 4px 0 6px 36px;
+    }
+
+    .sub-nav-group.open {
+      display: flex !important;
+    }
+
+    .sub-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-decoration: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .sub-nav-item:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .sub-nav-item .arrow {
+      font-size: 12px;
+      opacity: 0.6;
+    }
+
+    .user-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: #2dd4bf;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      border: 2px solid rgba(45, 212, 191, 0.3);
+      flex-shrink: 0;
+    }
+
+    .user-details {
+      font-size: 14px;
+      color: #ffffff;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .user-details span {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .btn-big-logout {
+      width: 100%;
+      padding: 11px 16px;
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition-smooth);
+      box-shadow: 0 4px 10px rgba(220, 38, 38, 0.2);
+    }
+    .btn-big-logout:hover {
+      background: #b91c1c;
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       MAIN WORKSPACE AREA
+    ========================================================= */
+    .main-workspace {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 32px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      max-height: 100vh;
+      background: var(--bg);
+    }
+
+    .workspace-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 22px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .workspace-top-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .btn-toggle-out {
+      display: none;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-right: 14px;
+      transition: var(--transition-smooth);
+    }
+    .btn-toggle-out:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .welcome-header-area h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.4px;
+    }
+    .welcome-header-area p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .workspace-top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Live Digital Clock Badge */
+    .live-clock-badge {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .live-clock-badge .clock-divider {
+      color: #cbd5e1;
+    }
+
+    .global-search-wrapper {
+      position: relative;
+    }
+
+    .search-input-pill {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 20px 10px 40px;
+      width: 360px;
+      font-size: 13.5px;
+      outline: none;
+      transition: var(--transition-smooth);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+    .search-input-pill:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+      width: 400px;
+    }
+    .search-icon-inside {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .search-dropdown-menu {
+      position: absolute;
+      top: 110%;
+      left: 0;
+      width: 420px;
+      max-height: 280px;
+      overflow-y: auto;
+      background: white;
+      border: 1.5px solid var(--teal);
+      border-radius: 14px;
+      z-index: 500;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+    }
+
+    .search-dropdown-item {
+      padding: 11px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+    .search-dropdown-item:hover {
+      background: #f0fdf4;
+    }
+
+    .live-status-pill {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #16a34a;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #22c55e;
+      border-radius: 50%;
+    }
+
+    .btn-export {
+      background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: var(--transition-smooth);
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+    }
+    .btn-export:hover {
+      background: linear-gradient(135deg, #166534 0%, #15803d 100%);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       KPI METRIC CARDS ROW
+    ========================================================= */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .modern-kpi-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+    }
+    .modern-kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .kpi-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .kpi-icon-pill {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    .kpi-trend {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       CHARTS ROW
+    ========================================================= */
+    .charts-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+      min-height: 420px;
+      width: 100%;
+    }
+
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .chart-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .chart-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================
+       HUB PANELS & SUB-MENUS
+    ========================================================= */
+    .hub-container {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      box-shadow: var(--card-shadow);
+      margin-top: 20px;
+    }
+
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .hub-action-card {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-decoration: none;
+    }
+    .hub-action-card:hover {
+      background: #ffffff;
+      border-color: var(--teal);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.12);
+    }
+
+    .hub-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .hub-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sub-panel {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sub-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .sub-btn {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: var(--transition-smooth);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      text-align: left;
+    }
+    .sub-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+
+    .btn-hero-action {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .btn-hero-action:hover {
+      background: #1e293b;
+    }
+
+    /* =========================================================
+       MODALS STYLING
+    ========================================================= */
+    .qaqc-modal-card {
+      background: #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 420px;
+      padding: 30px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+      position: relative;
+      animation: modalSlide 0.25s ease-out;
+    }
+    @keyframes modalSlide {
+      from { transform: scale(0.96) translateY(10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .qaqc-modal-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .qaqc-icon-shield {
+      font-size: 44px;
+      margin-bottom: 10px;
+    }
+
+    .btn-qaqc-verify {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: var(--transition-smooth);
+      margin-bottom: 10px;
+    }
+    .btn-qaqc-verify:hover {
+      background: linear-gradient(135deg, #6d28d9 0%, #5b21b6 100%);
+    }
+
+    .btn-qaqc-cancel {
+      width: 100%;
+      padding: 11px;
+      background: #f1f5f9;
+      color: #475569;
+      border: none;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .btn-qaqc-cancel:hover {
+      background: #e2e8f0;
+    }
+
+    /* Spool Tracker Modal */
+    #spoolTrackerModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(6px);
+      z-index: 20000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .tracker-modal-card {
+      background: #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 650px;
+      padding: 26px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .tracker-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1200px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+        margin-left: 0 !important;
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .btn-toggle-out { display: block; }
+      .main-workspace { padding: 16px; }
+      .kpi-row { grid-template-columns: 1fr; }
+      .workspace-top { flex-direction: column; align-items: stretch; }
+      .workspace-top-right { flex-direction: column; align-items: stretch; }
+      .search-input-pill { width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- =========================================================
+     LOGIN OVERLAY
+========================================================= -->
+<div id="loginOverlay">
+  <div class="split-login-wrapper">
+    <!-- Left Dashboard Showcase Area (20% - 55% - 25% Space Distribution) -->
+    <div class="login-preview-pane">
+      <div class="login-preview-container">
+        <!-- Top 4 KPI Cards (20% height, Clean White, No top colored lines) -->
+        <div class="login-kpi-row">
+          <div class="login-kpi-card">
+            <div class="login-kpi-label">TOTAL SPOOL</div>
+            <div class="login-kpi-value">4,303</div>
+          </div>
+          <div class="login-kpi-card">
+            <div class="login-kpi-label">WELD ID</div>
+            <div class="login-kpi-value" style="color: #2563eb;">44,912.75</div>
+          </div>
+          <div class="login-kpi-card">
+            <div class="login-kpi-label">BENDING PROGRESS</div>
+            <div class="login-kpi-value" style="color: #b45309;">4,646</div>
+          </div>
+          <div class="login-kpi-card">
+            <div class="login-kpi-label">COMPLETION RATE</div>
+            <div class="login-kpi-value" style="color: #15803d;">93.9%</div>
+          </div>
+        </div>
+
+        <!-- Charts Row (55% height) -->
+        <div class="login-charts-row">
+          <!-- 1. Stage Fabrication Flow Pipeline (Y-Axis 4000 to 4300) -->
+          <div class="login-chart-card">
+            <div class="login-chart-header">
+              <span class="login-chart-title">Stage Fabrication Flow Pipeline</span>
+            </div>
+            <div style="flex: 1; min-height: 0; position: relative; width: 100%;">
+              <canvas id="loginWaveChart"></canvas>
+            </div>
+          </div>
+
+          <!-- 2. Overall Status Donut Chart -->
+          <div class="login-chart-card">
+            <div class="login-chart-header">
+              <span class="login-chart-title">Fabrication Status Distribution</span>
+            </div>
+            <div style="flex: 1; min-height: 0; position: relative; width: 100%;">
+              <canvas id="loginDonutChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Operations Hub (25% height, Guaranteed Single Row) -->
+        <div class="login-hub-container">
+          <div class="login-hub-title">Quick Operations Hub</div>
+          <div class="login-hub-grid">
+            <div class="login-hub-card">
+              <div class="login-hub-card-title">Mechanical Hub</div>
+              <div class="login-hub-card-desc">Joints, Stages & Progress Tracking</div>
+            </div>
+            <div class="login-hub-card">
+              <div class="login-hub-card-title">QA/QC Quality Hub</div>
+              <div class="login-hub-card-desc">Lot Entries, NDT, Clearances & DPT</div>
+            </div>
+            <div class="login-hub-card">
+              <div class="login-hub-card-title">Material & Stores Hub</div>
+              <div class="login-hub-card-desc">MTO Registers & Line Materials</div>
+            </div>
+            <div class="login-hub-card">
+              <div class="login-hub-card-title">Reports & Analytics</div>
+              <div class="login-hub-card-desc">Daily Reports, Priority & Custom Reports</div>
+            </div>
+            <div class="login-hub-card">
+              <div class="login-hub-card-title">Data Registers</div>
+              <div class="login-hub-card-desc">Master Registers, SAP Codes & Backups</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Login Form Pane (Shifted to Top) -->
+    <div class="login-form-pane">
+      <div class="login-brand-header">
+        <img src="PFS logo.webp" alt="PFS Logo" class="login-brand-img">
+        <div>
+          <div class="login-brand-name">PIPEFLOW SYS</div>
+          <div class="login-brand-tag">
+            <span class="status-pulse-dot" style="width:6px; height:6px;"></span>
+            <span>Enterprise Portal</span>
+          </div>
+        </div>
+      </div>
+
+      <h1 class="welcome-title">Welcome back!</h1>
+      
+      <div id="loginError" class="login-error-card">
+        <span>⚠️</span>
+        <span>Invalid Credentials! Please verify your password.</span>
+      </div>
+
+      <div class="login-form-group">
+        <label for="loginUser">User Name</label>
+        <input type="text" id="loginUser" class="modern-input" placeholder="Enter User Name" autocomplete="username" autofocus onkeydown="if(event.key==='Enter') document.getElementById('loginPass').focus()">
+      </div>
+
+      <div class="login-form-group">
+        <label for="loginPass">Password</label>
+        <div class="password-input-wrapper">
+          <input type="password" id="loginPass" class="modern-input" placeholder="Enter Password" autocomplete="current-password" onkeydown="if(event.key==='Enter') verifyLogin()">
+          <button type="button" class="btn-toggle-password" id="btnTogglePass" onclick="toggleLoginPasswordVisibility()" title="Show/Hide Password">👁️</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-login-modern" onclick="verifyLogin()">
+        <span>Login</span>
+        
+      </button>
+
+      <div class="login-footer-note">
+         www.pipeflowsys.in
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     UNIVERSAL MODULE SECURITY MODAL (QA/QC, MATERIAL & DATA)
+========================================================= -->
+<div id="moduleAuthModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(8px); z-index:20000; display:none; align-items:center; justify-content:center; padding:20px;">
+  <div class="qaqc-modal-card">
+    <div class="qaqc-modal-header">
+      <div class="qaqc-icon-shield" id="secModalIcon">🛡️</div>
+      <h3 style="margin:0; font-size:20px; font-weight:800; color:#0f172a; letter-spacing:-0.3px;" id="secModalTitle">Module Security Access</h3>
+      <p style="font-size:13px; color:#64748b; margin-top:4px;" id="secModalSubtitle">Enter Authorized Credentials to Continue</p>
+    </div>
+
+    <div id="secModalError" style="background:#fef2f2; border:1px solid #fecaca; color:#dc2626; font-size:12.5px; font-weight:700; padding:10px 14px; border-radius:10px; margin-bottom:16px; display:none; text-align:center;">
+      ⚠️ Invalid ID or Password!
+    </div>
+
+    <div style="margin-bottom:14px;">
+      <label style="font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px; display:block;" id="secModalUserLabel">Access ID</label>
+      <input type="text" id="secInputUser" class="modern-input" placeholder="Enter ID" autocomplete="off">
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <label style="font-size:12.5px; font-weight:700; color:#334155; margin-bottom:6px; display:block;">Password</label>
+      <input type="password" id="secInputPass" class="modern-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') executeModuleSecondaryAuth()">
+    </div>
+
+    <button type="button" class="btn-qaqc-verify" onclick="executeModuleSecondaryAuth()">
+      <span>🔓</span> <span id="secModalBtnText">Unlock Module</span>
+    </button>
+    <button type="button" class="btn-qaqc-cancel" onclick="closeModuleAuthModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- =========================================================
+     SPOOL TRACKER MODAL
+========================================================= -->
+<div id="spoolTrackerModal">
+  <div class="tracker-modal-card">
+    <div class="tracker-header-box">
+      <div>
+        <h3 style="margin: 0; font-size: 19px; font-weight:800; color: #b45309;">🔍 Spool Live Stage Tracker</h3>
+        <p style="font-size: 12.5px; color: #64748b; margin-top: 2px;">Real-time progress inspection timeline</p>
+      </div>
+      <button onclick="closeSpoolTrackerModal()" style="background:#f1f5f9; border:none; padding:8px 14px; border-radius:8px; font-weight:bold; cursor:pointer; color:#475569;">✕ Close</button>
+    </div>
+    <div id="modalSpoolInfo" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:14px; padding:14px; margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:17px; font-weight:800; color:#0f172a;" id="modalTrackSpoolNo">Spool No</span>
+        <span style="font-size:13.5px; font-weight:700; color:#0d9488;" id="modalTrackDwgNo">Drawing No</span>
+      </div>
+      <div style="font-size:12.5px; color:#475569; margin-top:4px;" id="modalTrackMeta">Meta</div>
+    </div>
+    <div class="timeline-container" id="modalTimelineList"></div>
+  </div>
+</div>
+
+<!-- =========================================================
+     MAIN APPLICATION LAYOUT
+========================================================= -->
+<div id="appContent" style="display: none; width: 100%;">
+  
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="appSidebar">
+    <div>
+      <div class="brand-area">
+        <div class="brand-left">
+          <img src="PFS logo.webp" alt="PFS Logo" class="brand-logo-img">
+          <div>
+            <div class="brand-name">PIPEFLOW SYS</div>
+            <div class="brand-subtitle">Operations Console</div>
+          </div>
+        </div>
+        <button class="btn-toggle-in" title="Close Sidebar" onclick="toggleSidebar(false)">«</button>
+      </div>
+
+      <div class="sidebar-section-title">Overview</div>
+      <a class="nav-item active" href="index.htm">
+        <span>📊</span>
+        <span>Dashboard Overview</span>
+      </a>
+
+      <div class="sidebar-section-title">Core Operations</div>
+      <!-- MECHANICAL DROPDOWN -->
+      <div>
+        <div class="nav-item" id="navMechLink" onclick="handleMechNavClick()">
+          <span>Mechanical</span>
+          <span class="chevron" id="chevron-mech">▼</span>
+        </div>
+        <div class="sub-nav-group" id="grp-mech">
+          <a class="sub-nav-item" href="mechanical.html?stage=bending_issue"><span class="arrow">↳</span> Issued for Bending</a>
+          <a class="sub-nav-item" href="mechanical.html?stage=bend_entry"><span class="arrow">↳</span> Bend Completed</a>
+          <a class="sub-nav-item" href="mechanical.html?stage=fitup_entry"><span class="arrow">↳</span> Fit Up Completed</a>
+          <a class="sub-nav-item" href="mechanical.html?stage=weld_visual"><span class="arrow">↳</span> Weld Visual Completed</a>
+          <a class="sub-nav-item" href="javascript:void(0)" onclick="handleMechanicalQaqcStage('ndt_clearance')"><span class="arrow">↳</span> NDT Clearance</a>
+          <a class="sub-nav-item" href="javascript:void(0)" onclick="handleMechanicalQaqcStage('fd')"><span class="arrow">↳</span> Final Dispatch & DC No</a>
+        </div>
+      </div>
+
+      <!-- QA/QC DROPDOWN -->
+      <div>
+        <div class="nav-item" id="navQaqcLink" onclick="handleQaqcNavClick()">
+          <span>QA/QC</span>
+          <span class="chevron" id="chevron-qaqc">▼</span>
+        </div>
+        <div class="sub-nav-group" id="grp-qaqc">
+          <a class="sub-nav-item" href="lhs_entry.html"><span class="arrow">↳</span> LHS Entry</a>
+          <a class="sub-nav-item" href="lot_entry.html"><span class="arrow">↳</span> LOT Entry</a>
+          <a class="sub-nav-item" href="lot_offer_cleared.html"><span class="arrow">↳</span> LOT Offer / Cleared</a>
+          <a class="sub-nav-item" href="lot_generate.html"><span class="arrow">↳</span> LOT Generate</a>
+          <a class="sub-nav-item" href="dpt_lot_status.html"><span class="arrow">↳</span> DPT LOT Status</a>
+          <a class="sub-nav-item" href="rt_lot_status.html"><span class="arrow">↳</span> RT LOT Status</a>
+          <a class="sub-nav-item" href="ndt_dc.html"><span class="arrow">↳</span> NDT / DC</a>
+          <a class="sub-nav-item" href="qaqc_progress.html"><span class="arrow">↳</span> Progress (Work Amount)</a>
+          <a class="sub-nav-item" href="inch_dia_progress.html"><span class="arrow">↳</span> Inch Dia Progress</a>
+          <a class="sub-nav-item" href="spool_report.html"><span class="arrow">↳</span> Spool Report</a>
+          <a class="sub-nav-item" href="ndt_fd_pending_amount.html"><span class="arrow">↳</span> NDT/FD Pending Amount</a>
+          <a class="sub-nav-item" href="ndt_fd_pending_list.html"><span class="arrow">↳</span> NDT/FD Pending List</a>
+          <a class="sub-nav-item" href="rt_master_update.html"><span class="arrow">↳</span> Update RT Master</a>
+          <a class="sub-nav-item" href="view_rt_master.html"><span class="arrow">↳</span> View RT Master</a>
+          <a class="sub-nav-item" href="view_record.html"><span class="arrow">↳</span> View Record</a>
+        </div>
+      </div>
+
+      <!-- MATERIAL DROPDOWN -->
+      <div>
+        <div class="nav-item" onclick="handleMaterialNavClick()">
+          <span>Material</span>
+          <span class="chevron" id="chevron-mat">▼</span>
+        </div>
+        <div class="sub-nav-group" id="grp-mat">
+          <a class="sub-nav-item" href="mto_update_entry.html"><span class="arrow">↳</span> MTO UPDATE</a>
+          <a class="sub-nav-item" href="igp_update.html"><span class="arrow">↳</span> IGP UPDATE</a>
+          <a class="sub-nav-item" href="min_update.html"><span class="arrow">↳</span> MIN UPDATE</a>
+          <a class="sub-nav-item" href="mto_register.html"><span class="arrow">↳</span> MTO REGISTER</a>
+        </div>
+      </div>
+
+      <!-- REPORTS DROPDOWN -->
+      <div>
+        <div class="nav-item" onclick="toggleNavGroup('grp-reports')">
+          <span>Report</span>
+          <span class="chevron" id="chevron-reports">▼</span>
+        </div>
+        <div class="sub-nav-group" id="grp-reports">
+          <a class="sub-nav-item" href="daily_report.html"><span class="arrow">↳</span> Daily Progress Report</a>
+          <a class="sub-nav-item" href="progress_dashboard.html"><span class="arrow">↳</span> Progress Dashboard</a>
+          <a class="sub-nav-item" href="priority_dashboard.html"><span class="arrow">↳</span> Priority Spools</a>
+          <a class="sub-nav-item" href="custom_report.html"><span class="arrow">↳</span> Universal Report Builder</a>
+        </div>
+      </div>
+
+      <!-- DATA DROPDOWN -->
+      <div>
+        <div class="nav-item" onclick="handleDataNavClick()">
+          <span>Data</span>
+          <span class="chevron" id="chevron-data">▼</span>
+        </div>
+        <div class="sub-nav-group" id="grp-data">
+          <a class="sub-nav-item" href="master_register.html"><span class="arrow">↳</span> Master Register Full View</a>
+          <a class="sub-nav-item" href="line_list.html" id="sideLineList"><span class="arrow">↳</span> Line List Master</a>
+          <a class="sub-nav-item" href="sap_code.html" id="sideSapCode"><span class="arrow">↳</span> SAP Codes Directory</a>
+          <a class="sub-nav-item" href="data_update.html" id="sideDataUpd"><span class="arrow">↳</span> Master Data Update</a>
+          <a class="sub-nav-item" href="add_new_data.html" id="sideAddNew"><span class="arrow">↳</span> Add New Data</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile & Big Logout -->
+    <div class="user-footer">
+      <div class="user-profile">
+        <div class="avatar" id="userAvatarChar">A</div>
+        <div class="user-details">
+          <div id="sideUserName">Administrator</div>
+          <span id="sideUserRole">Admin (Full Access)</span>
+        </div>
+      </div>
+      <button class="btn-big-logout" onclick="userLogout()">
+        <span>🚪</span>
+        <span>Logout Session</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main-workspace">
+    <!-- Top Workspace Header -->
+    <div class="workspace-top">
+      <div class="workspace-top-left">
+        <button class="btn-toggle-out" id="btnSidebarOpen" onclick="toggleSidebar(true)">☰ Menu</button>
+        <div class="welcome-header-area">
+          <h2 id="welcomeGreeting">Welcome back</h2>
+        </div>
+      </div>
+
+      <div class="workspace-top-right">
+        <!-- Live Clock Badge -->
+        <div class="live-clock-badge" id="liveClockBadge">
+          <span>🕒</span>
+          <span id="clockTime">--:--:--</span>
+          <span class="clock-divider">|</span>
+          <span id="clockDate">--/--/----</span>
+        </div>
+
+        <!-- Global Search -->
+        <div class="global-search-wrapper">
+          <span class="search-icon-inside">🔍</span>
+          <input type="text" id="globalSpoolSearchInput" class="search-input-pill" placeholder="Quick Search Spool / Drawing..." oninput="handleGlobalSpoolSearch(this.value)">
+          <div id="globalSpoolDropdown" class="search-dropdown-menu"></div>
+        </div>
+
+        <!-- Backup Button -->
+        <button class="btn-export" onclick="downloadAllTablesExcelBackup()">
+          <span>Excel Backup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI ROW (4 CARDS) -->
+    <div class="kpi-row">
+      <!-- Card 1: Total Spool Scope -->
+      <div class="modern-kpi-card" style="border-top: 4px solid var(--teal);">
+        <div class="kpi-top">
+          <span class="kpi-name">Total Spool</span>
+        </div>
+        <div class="kpi-value" id="cardTotalSpool" style="color:#0f766e;">-</div>
+      </div>
+
+      <!-- Card 2: Welded Joints -->
+      <div class="modern-kpi-card" style="border-top: 4px solid var(--primary);">
+        <div class="kpi-top">
+          <span class="kpi-name">Weld ID</span>
+        </div>
+        <div class="kpi-value" id="cardTotalWeld" style="color:#1d4ed8;">-</div>
+      </div>
+
+      <!-- Card 3: Bending Progress -->
+      <div class="modern-kpi-card" style="border-top: 4px solid var(--amber);">
+        <div class="kpi-top">
+          <span class="kpi-name">Bending Progress</span>
+        </div>
+        <div class="kpi-value" id="cardTotalBend" style="color:#b45309;">-</div>
+      </div>
+
+      <!-- Card 4: Overall Completion Rate -->
+      <div class="modern-kpi-card" style="border-top: 4px solid var(--emerald);">
+        <div class="kpi-top">
+          <span class="kpi-name">Completion Rate</span>
+        </div>
+        <div class="kpi-value" id="cardCompletionRate" style="color:#15803d;">-%</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <!-- 11-Stage Pipeline Wave Chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-card-title">
+            <span>Stage Fabrication Flow Pipeline</span>
+          </div>
+        </div>
+        <div style="flex: 1; position: relative; min-height: 320px; width: 100%; min-width: 0;">
+          <canvas id="pipelineWaveChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Overall Status Donut Chart -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-card-title">
+            <span>Fabrication Status Distribution</span>
+          </div>
+        </div>
+        <div style="flex: 1; position: relative; min-height: 320px; width: 100%; min-width: 0;">
+          <canvas id="statusDonutChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK OPERATIONS HUB PANELS -->
+    <div class="hub-container">
+      <!-- Main Hub Menu -->
+      <div id="hubMainMenu">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; font-size:18px; font-weight:800; color:#0f172a;">Quick Operations Hub</h3>
+          </div>
+        </div>
+
+        <div class="hub-grid">
+          <!-- Mechanical Hub Card -->
+          <div class="hub-action-card" onclick="openCategoryHub('mechHub')">
+            
+            <div>
+              <div class="hub-title">Mechanical Hub</div>
+              <div class="hub-desc">Joints, Stages & Progress Tracking</div>
+            </div>
+          </div>
+
+          <!-- QA/QC Hub Card -->
+          <div class="hub-action-card" onclick="openCategoryHub('qaqcHub')">
+            
+            <div>
+              <div class="hub-title">QA/QC Quality Hub</div>
+              <div class="hub-desc">Lot Entries, NDT, Clearances & DPT</div>
+            </div>
+          </div>
+
+          <!-- Material Hub Card -->
+          <div class="hub-action-card" onclick="openCategoryHub('matHub')">
+            
+            <div>
+              <div class="hub-title">Material & Stores Hub</div>
+              <div class="hub-desc">MTO Registers & Line Materials</div>
+            </div>
+          </div>
+
+          <!-- Reports Hub Card -->
+          <div class="hub-action-card" onclick="openCategoryHub('reportHub')">
+            
+            <div>
+              <div class="hub-title">Reports & Analytics</div>
+              <div class="hub-desc">Daily Reports, Priority & Custom Reports</div>
+            </div>
+          </div>
+
+          <!-- Data Registers Hub Card -->
+          <div class="hub-action-card" onclick="openCategoryHub('dataHub')">
+            
+            <div>
+              <div class="hub-title">Data Registers</div>
+              <div class="hub-desc">Master Registers, SAP Codes & Backups</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL: Mechanical -->
+      <div id="mechHub" class="sub-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:18px; font-weight:800; color:#0284c7;">⚙️ Mechanical Console Hub</h3>
+          <button class="btn-hero-action" onclick="backToHubMenu()">⬅️ Back to Menu</button>
+        </div>
+        <div class="sub-menu-grid">
+          <button class="sub-btn" onclick="window.location.href='mechanical.html?stage=bending_issue'"><span>🔥</span><span>Issued for Bending</span></button>
+          <button class="sub-btn" onclick="window.location.href='mechanical.html?stage=bend_entry'"><span>🔄</span><span>Bend Completed</span></button>
+          <button class="sub-btn" onclick="window.location.href='mechanical.html?stage=fitup_entry'"><span>🔧</span><span>Fit Up Completed</span></button>
+          <button class="sub-btn" onclick="window.location.href='mechanical.html?stage=weld_visual'"><span>👁️</span><span>Weld Visual Completed</span></button>
+          <button class="sub-btn" onclick="handleMechanicalQaqcStage('ndt_clearance')"><span>🛡️</span><span>NDT Clearance</span></button>
+          <button class="sub-btn" onclick="handleMechanicalQaqcStage('fd')"><span>🚚</span><span>Final Dispatch & DC No</span></button>
+          <button class="sub-btn" onclick="window.location.href='inch_dia_progress.html'"><span>📏</span><span>Inch Dia Progress</span></button>
+          <button class="sub-btn" onclick="window.location.href='spool_tracking.html'"><span>🔍</span><span>Spool Live Tracking</span></button>
+          <button class="sub-btn" onclick="window.location.href='spool_report.html'"><span>📑</span><span>Spool Reports</span></button>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL: QA/QC -->
+      <div id="qaqcHub" class="sub-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:18px; font-weight:800; color:#7c3aed;">🛡️ QA/QC Console Hub</h3>
+          <button class="btn-hero-action" onclick="backToHubMenu()">⬅️ Back to Menu</button>
+        </div>
+        <div class="sub-menu-grid">
+          <button class="sub-btn" style="border-left: 4px solid #10b981; font-weight: bold; background:#f0fdf4;" onclick="window.location.href='lhs_entry.html'"><span>📋</span><span>LHS Entry Form</span></button>
+          <button class="sub-btn" onclick="window.location.href='lot_entry.html'"><span>📝</span><span>Lot Entry Form</span></button>
+          <button class="sub-btn" onclick="window.location.href='lot_offer_cleared.html'"><span>✅</span><span>Lot Offer & Cleared</span></button>
+          <button class="sub-btn" onclick="window.location.href='lot_generate.html'"><span>🏷️</span><span>Lot Generate Template</span></button>
+          <button class="sub-btn" onclick="window.location.href='dpt_lot_status.html'"><span>📋</span><span>DPT Lot Status</span></button>
+          <button class="sub-btn" onclick="window.location.href='rt_lot_status.html'"><span>🔬</span><span>RT Lot Status</span></button>
+          <button class="sub-btn" onclick="window.location.href='rt_master_update.html'"><span>🔄</span><span>RT Master Update</span></button>
+          <button class="sub-btn" onclick="window.location.href='view_rt_master.html'"><span>🔍</span><span>View RT Master</span></button>
+          <button class="sub-btn" onclick="window.location.href='view_record.html'"><span>📋</span><span>View Record</span></button>
+          <button class="sub-btn" onclick="window.location.href='ndt_dc.html'"><span>📑</span><span>NDT DC Register</span></button>
+          <button class="sub-btn" onclick="window.location.href='ndt_fd_pending_amount.html'"><span>💰</span><span>NDT/FD Pending Amount</span></button>
+          <button class="sub-btn" onclick="window.location.href='ndt_fd_pending_list.html'"><span>⏳</span><span>NDT/FD Pending List</span></button>
+          <button class="sub-btn" onclick="window.location.href='qaqc_progress.html'"><span>📈</span><span>QA/QC Overall Progress</span></button>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL: Material -->
+      <div id="matHub" class="sub-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:18px; font-weight:800; color:#0d9488;">📦 Material & Stores Hub</h3>
+          <button class="btn-hero-action" onclick="backToHubMenu()">⬅️ Back to Menu</button>
+        </div>
+        <div class="sub-menu-grid">
+          <button class="sub-btn" id="btnMtoUpdateHub" onclick="window.location.href='mto_update_entry.html'"><span>📦</span><span>MTO UPDATE</span></button>
+          <button class="sub-btn" id="btnIgpUpdateHub" onclick="window.location.href='igp_update.html'"><span>🚚</span><span>IGP UPDATE</span></button>
+          <button class="sub-btn" id="btnMinUpdateHub" onclick="window.location.href='min_update.html'"><span>📋</span><span>MIN UPDATE</span></button>
+          <button class="sub-btn" onclick="window.location.href='mto_register.html'"><span>📋</span><span>MTO REGISTER</span></button>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL: Reports -->
+      <div id="reportHub" class="sub-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:18px; font-weight:800; color:#4f46e5;">📈 Reports & Analytics</h3>
+          <button class="btn-hero-action" onclick="backToHubMenu()">⬅️ Back to Menu</button>
+        </div>
+        <div class="sub-menu-grid">
+          <button class="sub-btn" onclick="window.location.href='daily_report.html'"><span>📅</span><span>Daily Progress Report</span></button>
+          <button class="sub-btn" onclick="window.location.href='progress_dashboard.html'"><span>📈</span><span>Progress Dashboard</span></button>
+          <button class="sub-btn" style="grid-column: 1 / -1; justify-content:center; background:#f0fdf4; border:1.5px solid #22c55e; color:#15803d; font-weight:bold;" onclick="window.location.href='custom_report.html'"><span>⚡</span><span>Universal Custom Report Builder</span></button>
+          <button class="sub-btn" style="grid-column: 1 / -1; justify-content:center;" onclick="window.location.href='priority_dashboard.html'"><span>🔥</span><span>Priority Spools Dashboard</span></button>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL: Data -->
+      <div id="dataHub" class="sub-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="margin:0; font-size:18px; font-weight:800; color:#7c3aed;">💾 Data Registers & Updates</h3>
+          <button class="btn-hero-action" onclick="backToHubMenu()">⬅️ Back to Menu</button>
+        </div>
+        <div class="sub-menu-grid">
+          <button class="sub-btn" id="btnAddNewDataHub" style="display:none; border-left: 4px solid #10b981; font-weight: bold; background:#f0fdf4;" onclick="window.location.href='add_new_data.html'"><span>➕</span><span>Add New Data</span></button>
+          <button class="sub-btn" id="btnLineListHub" style="display:none;" onclick="window.location.href='line_list.html'"><span>📋</span><span>Line List Master</span></button>
+          <button class="sub-btn" id="btnSapCodeHub" style="display:none;" onclick="window.location.href='sap_code.html'"><span>📦</span><span>Material SAP Codes</span></button>
+          <button class="sub-btn" id="btnDataUpdateHub" style="display:none;" onclick="window.location.href='data_update.html'"><span>🔄</span><span>Master Update</span></button>
+          <button class="sub-btn" onclick="window.location.href='master_register.html'"><span>📊</span><span>Open Master Register Full View</span></button>
+          <button class="sub-btn" id="btnFullBackupHub" style="display:none; grid-column: 1 / -1; justify-content:center; background:#ecfdf5; border:1.5px solid #10b981; color:#047857; font-size:14px;" onclick="downloadAllTablesExcelBackup()"><span>📥</span><span>Backup All Database Tables (Single Excel File)</span></button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  const USER_ROLES = {
+    "admin": { pass: "ruhi@1947", name: "Admin", allowed: ["all"] },
+    "bending": { pass: "ad@123", name: "Bending", allowed: ["bending_issue", "bend_entry"] },
+    "fitup": { pass: "rajan@456", name: "Fit-up", allowed: ["fitup_entry"] },
+    "welding": { pass: "jagdish@789", name: "Welding", allowed: ["weld_visual"] },
+    "qc/dc": { pass: "qc@6038", name: "QA/QC", allowed: ["ndt_clearance", "fd"] },
+    "viewer": { pass: "view@123", name: "View", allowed: [] }
+  };
+
+  const USERNAME_ALIAS_MAP = {
+    'admin': 'admin',
+    'bending': 'bending',
+    'fitup': 'fitup',
+    'fit-up': 'fitup',
+    'fit up': 'fitup',
+    'welding': 'welding',
+    'qa/qc': 'qc/dc',
+    'qaqc': 'qc/dc',
+    'qa': 'qc/dc',
+    'qc': 'qc/dc',
+    'qc/dc': 'qc/dc',
+    'view': 'viewer',
+    'viewer': 'viewer'
+  };
+
+  const QAQC_SECURITY = { user: "qaqc", pass: "qaqc@2026" };
+  const MATERIAL_SECURITY = { user: "mto", pass: "Aipl@#2025" };
+  const DATA_SECURITY = { user: "data", pass: "pfs@#2025" };
+  let currentSecModalType = null; // 'qaqc', 'material', અથવા 'data'
+
+  let currentUser = null;
+  const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let allRecordsCache = [];
+  let waveChartInstance = null;
+  let donutChartInstance = null;
+  let loginWaveChartInstance = null;
+  let loginDonutChartInstance = null;
+
+  function initLoginPreviewCharts() {
+    const waveCanvas = document.getElementById('loginWaveChart');
+    if (waveCanvas) {
+      const waveCtx = waveCanvas.getContext('2d');
+      if (loginWaveChartInstance) loginWaveChartInstance.destroy();
+      loginWaveChartInstance = new Chart(waveCtx, {
+        type: 'line',
+        data: {
+          labels: ['ISSUED FOR BENDING', 'BEND', 'FIT UP', 'WELD VISUAL', 'NDT CLEARANCE', 'FINAL DISPATCH & DC NO'],
+          datasets: [{
+            label: 'Completed Spools',
+            data: [4258, 4148, 4113, 4112, 4095, 4042],
+            borderColor: '#2563eb',
+            borderWidth: 3,
+            pointRadius: 4.5,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#2563eb',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            fill: true,
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) { return 'Completed: ' + ctx.parsed.y.toLocaleString(); }
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 4000,
+              max: 4300,
+              ticks: {
+                stepSize: 50,
+                callback: function(val) { return val.toLocaleString(); },
+                color: '#64748b',
+                font: { size: 11, family: 'Inter, sans-serif' }
+              },
+              grid: {
+                color: '#f1f5f9',
+                drawBorder: false
+              }
+            },
+            x: {
+              ticks: {
+                color: '#64748b',
+                font: { size: 10, weight: 600 }
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+
+    const donutCanvas = document.getElementById('loginDonutChart');
+    if (donutCanvas) {
+      const donutCtx = donutCanvas.getContext('2d');
+      if (loginDonutChartInstance) loginDonutChartInstance.destroy();
+      loginDonutChartInstance = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Dispatched', 'Shop Balance'],
+          datasets: [{
+            data: [4042, 261],
+            backgroundColor: ['#2563eb', '#f59e0b'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                usePointStyle: false,
+                font: { size: 11, weight: 600 },
+                color: '#334155'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  function checkSessionAuth() {
+    const sessionData = sessionStorage.getItem('piping_app_auth');
+    if (sessionData) {
+      currentUser = JSON.parse(sessionData);
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('appContent').style.display = 'flex';
+      
+      document.getElementById('sideUserName').innerText = currentUser.name;
+      document.getElementById('sideUserRole').innerText = `${currentUser.username}@piping.org`;
+      if (document.getElementById('welcomeGreeting')) {
+        document.getElementById('welcomeGreeting').innerText = `Welcome back, ${currentUser.name}!`;
+      }
+      document.getElementById('userAvatarChar').innerText = currentUser.name.substring(0,2).toUpperCase();
+
+      updateRoleVisibility();
+      loadTopDashboardMetrics();
+
+      // 🟢 URL Routing with Verified Session Check
+      const urlParams = new URLSearchParams(window.location.search);
+      const openTab = urlParams.get('tab');
+
+      if (openTab === 'qaqc' || openTab === 'qaqcHub') {
+        if (sessionStorage.getItem('qaqc_auth_passed') === 'true') {
+          openCategoryHub('qaqcHub');
+          toggleNavGroup('grp-qaqc');
+        } else {
+          pendingHubOpen = 'qaqcHub';
+          triggerModuleSecurityModal('qaqc');
+        }
+      } else if (openTab === 'mech' || openTab === 'mechHub') {
+        openCategoryHub('mechHub');
+        toggleNavGroup('grp-mech');
+      } else if (openTab === 'material' || openTab === 'matHub') {
+        if (sessionStorage.getItem('material_auth_passed') === 'true') {
+          openCategoryHub('matHub');
+          toggleNavGroup('grp-mat');
+        } else {
+          pendingHubOpen = 'matHub';
+          triggerModuleSecurityModal('material');
+        }
+      } else if (openTab === 'data' || openTab === 'dataHub') {
+        if (sessionStorage.getItem('data_auth_passed') === 'true') {
+          openCategoryHub('dataHub');
+          toggleNavGroup('grp-data');
+        } else {
+          pendingHubOpen = 'dataHub';
+          triggerModuleSecurityModal('data');
+        }
+      } else if (openTab) {
+        openCategoryHub(openTab);
+      }
+    } else {
+      document.getElementById('loginOverlay').style.display = 'flex';
+      document.getElementById('appContent').style.display = 'none';
+      setTimeout(initLoginPreviewCharts, 50);
+    }
+  }
+
+  async function verifyLogin() {
+    const rawUser = document.getElementById('loginUser').value.trim().toLowerCase();
+    const p = document.getElementById('loginPass').value.trim();
+    const err = document.getElementById('loginError');
+
+    const u = USERNAME_ALIAS_MAP[rawUser] || rawUser;
+
+    if (USER_ROLES[u] && USER_ROLES[u].pass === p) {
+      currentUser = { username: u, ...USER_ROLES[u] };
+      sessionStorage.setItem('piping_app_auth', JSON.stringify(currentUser));
+      err.style.display = 'none';
+
+      if (['bending', 'fitup', 'welding', 'qc/dc'].includes(u)) {
+        window.location.href = 'mechanical.html';
+      } else {
+        checkSessionAuth();
+      }
+    } else {
+      err.style.display = 'block';
+    }
+  }
+
+  function userLogout() {
+    if (confirm("Do you wish to log out?")) {
+      sessionStorage.removeItem('piping_app_auth');
+      sessionStorage.removeItem('qaqc_auth_passed');
+      sessionStorage.removeItem('material_auth_passed');
+      sessionStorage.removeItem('data_auth_passed');
+      currentUser = null;
+      checkSessionAuth();
+    }
+  }
+
+  function updateRoleVisibility() {
+    if (!currentUser) return;
+    const isAdmin = currentUser.username === 'admin';
+
+    // ૧. સેન્ટ્રલ ડેશબોર્ડ બટનો (હાલના જેમ છે તેમ જ)
+    const btnBackup = document.getElementById('btnFullBackupHub');
+    if (btnBackup) btnBackup.style.display = isAdmin ? 'flex' : 'none';
+    
+    const navQaqc = document.getElementById('navQaqcLink');
+    if (navQaqc) navQaqc.style.display = isAdmin ? 'flex' : 'none';
+
+    const btnAddNewData = document.getElementById('btnAddNewDataHub');
+    if (btnAddNewData) btnAddNewData.style.display = isAdmin ? 'flex' : 'none';
+
+    const btnDataUpdate = document.getElementById('btnDataUpdateHub');
+    const btnLineList = document.getElementById('btnLineListHub');
+    const btnSapCode = document.getElementById('btnSapCodeHub');
+    if (btnDataUpdate) btnDataUpdate.style.display = isAdmin ? 'flex' : 'none';
+    if (btnLineList) btnLineList.style.display = isAdmin ? 'flex' : 'none';
+    if (btnSapCode) btnSapCode.style.display = isAdmin ? 'flex' : 'none';
+
+    // 🟢 ૨. સાઇડબાર પરમિશન (Admin Only)
+    const grpQaqc = document.getElementById('grp-qaqc');
+    if (!isAdmin && grpQaqc) grpQaqc.style.display = 'none';
+
+    const adminSidebarButtons = [
+      'sideAddNew', 
+      'sideLineList', 
+      'sideSapCode', 
+      'sideDataUpd'
+    ];
+    adminSidebarButtons.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = isAdmin ? 'flex' : 'none';
+    });
+  }
+
+  // 🟢 યુનિવર્સલ સેકન્ડરી સિક્યોરિટી પૉપ-અપ લોજિક
+  function triggerModuleSecurityModal(type) {
+    if (!currentUser || currentUser.username !== 'admin') {
+      alert("⚠️ Access Denied: Only Admin is permitted to access this module!");
+      return;
+    }
+
+    currentSecModalType = type;
+    document.getElementById('secModalError').style.display = 'none';
+    document.getElementById('secInputUser').value = '';
+    document.getElementById('secInputPass').value = '';
+
+    const icon = document.getElementById('secModalIcon');
+    const title = document.getElementById('secModalTitle');
+    const sub = document.getElementById('secModalSubtitle');
+    const userLabel = document.getElementById('secModalUserLabel');
+    const btnText = document.getElementById('secModalBtnText');
+
+    if (type === 'qaqc') {
+      icon.innerText = '🛡️';
+      title.innerText = 'QA/QC Security Access';
+      sub.innerText = 'Enter Authorized QA/QC Credentials';
+      userLabel.innerText = 'QA/QC ID';
+      btnText.innerText = 'Unlock QA/QC Module';
+    } else if (type === 'material') {
+      icon.innerText = '📦';
+      title.innerText = 'Material Security Access';
+      sub.innerText = 'Enter Authorized Material Credentials';
+      userLabel.innerText = 'Material ID';
+      btnText.innerText = 'Unlock Material Module';
+    } else if (type === 'data') {
+      icon.innerText = '💾';
+      title.innerText = 'Data Security Access';
+      sub.innerText = 'Enter Authorized Data Credentials';
+      userLabel.innerText = 'Data ID';
+      btnText.innerText = 'Unlock Data Module';
+    }
+
+    document.getElementById('moduleAuthModal').style.display = 'flex';
+    document.getElementById('secInputUser').focus();
+  }
+
+  function closeModuleAuthModal() {
+    document.getElementById('moduleAuthModal').style.display = 'none';
+    currentSecModalType = null;
+    pendingHubOpen = null;
+    pendingStageRedirect = null;
+    if (window.location.search.includes('tab=')) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  let pendingStageRedirect = null; // મિકેનિકલ NDT કે FD સ્ટેજ સ્ટોર કરવા માટે
+  let pendingHubOpen = null; // ઓપરેશન્સ હબ પેનલ ઓપન કરવા માટે
+
+  // 🟢 મિકેનિકલ મોડ્યુલમાંથી NDT Clearance કે Final Dispatch પર ક્લિક હેન્ડલર
+  function handleMechanicalQaqcStage(stageKey) {
+    if (sessionStorage.getItem('qaqc_auth_passed') === 'true') {
+      window.location.href = `mechanical.html?stage=${stageKey}`;
+    } else {
+      pendingStageRedirect = `mechanical.html?stage=${stageKey}`;
+      triggerModuleSecurityModal('qaqc');
+    }
+  }
+
+  // 🟢 પાસવર્ડ ચેક એક્ઝિક્યુટ હેન્ડલર (મિકેનિકલ સ્ટેજ રીડાયરેક્ટ સાથે)
+  function executeModuleSecondaryAuth() {
+    const u = document.getElementById('secInputUser').value.trim();
+    const p = document.getElementById('secInputPass').value.trim();
+    const err = document.getElementById('secModalError');
+
+    if (currentSecModalType === 'qaqc') {
+      if (u === QAQC_SECURITY.user && p === QAQC_SECURITY.pass) {
+        sessionStorage.setItem('qaqc_auth_passed', 'true');
+        document.getElementById('moduleAuthModal').style.display = 'none';
+
+        // જો મિકેનિકલના NDT કે FD પરથી આવ્યા હોય તો સીધું તે પેજ ખુલશે
+        if (pendingStageRedirect) {
+          const target = pendingStageRedirect;
+          pendingStageRedirect = null;
+          window.location.href = target;
+        } else if (pendingHubOpen) {
+          const targetHub = pendingHubOpen;
+          pendingHubOpen = null;
+          openCategoryHub(targetHub);
+          toggleNavGroup('grp-qaqc');
+        } else {
+          toggleNavGroup('grp-qaqc');
+        }
+      } else {
+        err.style.display = 'block';
+      }
+    } else if (currentSecModalType === 'material') {
+      if (u === MATERIAL_SECURITY.user && p === MATERIAL_SECURITY.pass) {
+        sessionStorage.setItem('material_auth_passed', 'true');
+        document.getElementById('moduleAuthModal').style.display = 'none';
+        if (pendingHubOpen) {
+          const targetHub = pendingHubOpen;
+          pendingHubOpen = null;
+          openCategoryHub(targetHub);
+          toggleNavGroup('grp-mat');
+        } else {
+          toggleNavGroup('grp-mat');
+        }
+      } else {
+        err.style.display = 'block';
+      }
+    } else if (currentSecModalType === 'data') {
+      if (u === DATA_SECURITY.user && p === DATA_SECURITY.pass) {
+        sessionStorage.setItem('data_auth_passed', 'true');
+        document.getElementById('moduleAuthModal').style.display = 'none';
+        if (pendingHubOpen) {
+          const targetHub = pendingHubOpen;
+          pendingHubOpen = null;
+          openCategoryHub(targetHub);
+          toggleNavGroup('grp-data');
+        } else {
+          toggleNavGroup('grp-data');
+        }
+      } else {
+        err.style.display = 'block';
+      }
+    }
+  }
+
+  // સાઇડબાર ક્લિક હેન્ડલર્સ
+  function handleMechNavClick() {
+    toggleNavGroup('grp-mech');
+  }
+
+  function handleQaqcNavClick() {
+    if (!currentUser || currentUser.username !== 'admin') {
+      alert("⚠️ માત્ર Admin પાસે જ QA/QC મોડ્યુલની પરમિશન છે!");
+      return;
+    }
+    if (sessionStorage.getItem('qaqc_auth_passed') === 'true') {
+      toggleNavGroup('grp-qaqc');
+    } else {
+      triggerModuleSecurityModal('qaqc');
+    }
+  }
+
+  function handleMaterialNavClick() {
+    if (sessionStorage.getItem('material_auth_passed') === 'true') {
+      toggleNavGroup('grp-mat');
+    } else {
+      triggerModuleSecurityModal('material');
+    }
+  }
+
+  function handleDataNavClick() {
+    if (sessionStorage.getItem('data_auth_passed') === 'true') {
+      toggleNavGroup('grp-data');
+    } else {
+      triggerModuleSecurityModal('data');
+    }
+  }
+
+  const HUB_ID_MAP = {
+    'mech': 'mechHub',
+    'mechHub': 'mechHub',
+    'qaqc': 'qaqcHub',
+    'qaqcHub': 'qaqcHub',
+    'material': 'matHub',
+    'matHub': 'matHub',
+    'reports': 'reportHub',
+    'reportHub': 'reportHub',
+    'data': 'dataHub',
+    'dataHub': 'dataHub'
+  };
+
+  function openCategoryHub(hubId) {
+    const targetId = HUB_ID_MAP[hubId] || hubId;
+
+    if (targetId === 'qaqcHub') {
+      if (sessionStorage.getItem('qaqc_auth_passed') !== 'true') {
+        pendingHubOpen = 'qaqcHub';
+        triggerModuleSecurityModal('qaqc');
+        return;
+      }
+    } else if (targetId === 'matHub') {
+      if (sessionStorage.getItem('material_auth_passed') !== 'true') {
+        pendingHubOpen = 'matHub';
+        triggerModuleSecurityModal('material');
+        return;
+      }
+    } else if (targetId === 'dataHub') {
+      if (sessionStorage.getItem('data_auth_passed') !== 'true') {
+        pendingHubOpen = 'dataHub';
+        triggerModuleSecurityModal('data');
+        return;
+      }
+    }
+
+    const panel = document.getElementById(targetId);
+    if (!panel) {
+      console.warn('Hub panel not found:', targetId);
+      return;
+    }
+
+    const hubMenu = document.getElementById('hubMainMenu');
+    if (hubMenu) hubMenu.style.display = 'none';
+
+    document.querySelectorAll('.sub-panel').forEach(p => p.style.display = 'none');
+    panel.style.display = 'block';
+  }
+
+  function backToHubMenu() {
+    document.querySelectorAll('.sub-panel').forEach(p => p.style.display = 'none');
+    document.getElementById('hubMainMenu').style.display = 'block';
+    loadTopDashboardMetrics();
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }
+
+  function resizeAllDashboardCharts() {
+    if (waveChartInstance) {
+      try { waveChartInstance.resize(); } catch (e) {}
+    }
+    if (donutChartInstance) {
+      try { donutChartInstance.resize(); } catch (e) {}
+    }
+    if (loginWaveChartInstance) {
+      try { loginWaveChartInstance.resize(); } catch (e) {}
+    }
+    if (loginDonutChartInstance) {
+      try { loginDonutChartInstance.resize(); } catch (e) {}
+    }
+  }
+
+  function toggleSidebar(show) {
+    const sidebar = document.getElementById('appSidebar');
+    const openBtn = document.getElementById('btnSidebarOpen');
+    if (show) {
+      sidebar.classList.remove('collapsed');
+      openBtn.style.display = 'none';
+    } else {
+      sidebar.classList.add('collapsed');
+      openBtn.style.display = 'inline-flex';
+    }
+    // સાઇડબાર ખૂલવા/બંધ થવાની 300ms એનિમેશન દરમિયાન અને પછી ચાર્ટ્સ આપોઆપ રીસાઇઝ થશે
+    setTimeout(resizeAllDashboardCharts, 60);
+    setTimeout(resizeAllDashboardCharts, 180);
+    setTimeout(resizeAllDashboardCharts, 340);
+    setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+      resizeAllDashboardCharts();
+    }, 380);
+  }
+
+  // 🟢 ૧. સાઇડબાર ટ્રી-મેનૂ ઓપન/ક્લોઝ કરવું (Accordion Toggle)
+  function toggleNavGroup(groupId) {
+    const grp = document.getElementById(groupId);
+    if (!grp) return;
+    const isCurrentlyOpen = grp.classList.contains('open') || grp.style.display === 'flex';
+
+    // બીજા બધા સાઇડબાર બંધ કરી ફક્ત ક્લિક કરેલું ખોલવું
+    document.querySelectorAll('.sub-nav-group').forEach(g => {
+      g.classList.remove('open');
+      g.style.display = 'none';
+    });
+    document.querySelectorAll('.chevron').forEach(c => {
+      c.style.transform = 'rotate(0deg)';
+    });
+
+    if (!isCurrentlyOpen) {
+      grp.classList.add('open');
+      grp.style.display = 'flex';
+      const parent = grp.previousElementSibling || (grp.parentElement ? grp.parentElement.querySelector('.nav-item') : null);
+      if (parent) {
+        const chev = parent.querySelector('.chevron');
+        if (chev) chev.style.transform = 'rotate(180deg)';
+      }
+    }
+  }
+
+  /* DASHBOARD KPI & CHARTS LOADERS */
+  function calculateWeldSum(rows) {
+    let sum = 0;
+    rows.forEach(r => {
+      const rawVal = r.Weld_id !== undefined ? r.Weld_id : r.weld_id;
+      if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '') {
+        const num = parseFloat(String(rawVal).replace(/[^0-9.]/g, ''));
+        if (!isNaN(num)) sum += num;
+      }
+    });
+    return Number.isInteger(sum) ? sum : parseFloat(sum.toFixed(2));
+  }
+
+  function calculateBendSum(rows) {
+    let sum = 0;
+    rows.forEach(r => {
+      const rawVal = r.Bend_qty !== undefined ? r.Bend_qty : r.bend_qty;
+      if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '') {
+        const num = parseFloat(String(rawVal).replace(/[^0-9.]/g, ''));
+        if (!isNaN(num)) sum += num;
+      }
+    });
+    return Number.isInteger(sum) ? sum : parseFloat(sum.toFixed(2));
+  }
+
+  async function ensureAllRecordsCached() {
+    if (allRecordsCache.length > 0) return allRecordsCache;
+    let allRows = [], from = 0, step = 1000, hasMore = true;
+    while (hasMore) {
+      const { data, error } = await db.from('piping_joints').select('*').order('id', { ascending: true }).range(from, from + step - 1);
+      if (error) break;
+      if (data && data.length > 0) {
+        allRows = allRows.concat(data);
+        from += step;
+        if (data.length < step) hasMore = false;
+      } else { hasMore = false; }
+    }
+    allRecordsCache = allRows;
+    return allRecordsCache;
+  }
+
+  async function loadTopDashboardMetrics() {
+    const allRows = await ensureAllRecordsCached();
+    if (allRows.length === 0) return;
+
+    const dispatchedRows = allRows.filter(r => r.Fd_date !== null && r.Fd_date !== undefined && String(r.Fd_date).trim() !== '');
+    const totalSpoolsCount = new Set(allRows.map(r => r.Spool_number).filter(Boolean)).size;
+    const dispSpoolsCount = new Set(dispatchedRows.map(r => r.Spool_number).filter(Boolean)).size;
+
+    if (document.getElementById('cardTotalSpool')) document.getElementById('cardTotalSpool').innerText = totalSpoolsCount.toLocaleString();
+    if (document.getElementById('cardTotalWeld')) document.getElementById('cardTotalWeld').innerText = calculateWeldSum(allRows).toLocaleString();
+    if (document.getElementById('cardTotalBend')) document.getElementById('cardTotalBend').innerText = calculateBendSum(allRows).toLocaleString();
+
+    const pct = totalSpoolsCount > 0 ? ((dispSpoolsCount / totalSpoolsCount) * 100).toFixed(1) : 0;
+    if (document.getElementById('cardCompletionRate')) document.getElementById('cardCompletionRate').innerText = `${pct}%`;
+
+    const stagesConfig = [
+      { name: 'ISSUED FOR BENDING', isComp: r => Boolean(r.Issued_for_bending) },
+      { name: 'BEND', isComp: r => Boolean(r.Bend_date) },
+      { name: 'FIT UP', isComp: r => Boolean(r.Fit_up_date) },
+      { name: 'WELD VISUAL', isComp: r => Boolean(r.Weld_visual_date) },
+      { name: 'NDT CLEARANCE', isComp: r => Boolean(r.Ndt_clearance) },
+      { name: 'FINAL DISPATCH & DC NO', isComp: r => Boolean(r.Fd_date) }
+    ];
+
+    const stageLabels = [];
+    const stageCompletions = [];
+    stagesConfig.forEach(st => {
+      const compRows = allRows.filter(st.isComp);
+      stageLabels.push(st.name);
+      stageCompletions.push(new Set(compRows.map(r => r.Spool_number).filter(Boolean)).size);
+    });
+
+    renderCharts(stageLabels, stageCompletions, dispSpoolsCount, totalSpoolsCount - dispSpoolsCount);
+  }
+
+  function renderCharts(stageLabels, stageCompletions, dispCount, balCount) {
+    const waveCanvas = document.getElementById('pipelineWaveChart');
+    if (waveCanvas) {
+      const waveCtx = waveCanvas.getContext('2d');
+      if (waveChartInstance) waveChartInstance.destroy();
+      waveChartInstance = new Chart(waveCtx, {
+        type: 'line',
+        data: {
+          labels: stageLabels,
+          datasets: [{
+            label: 'Completed Spools',
+            data: stageCompletions,
+            borderColor: '#2563eb',
+            borderWidth: 3,
+            fill: true,
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            tension: 0.4
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    const donutCanvas = document.getElementById('statusDonutChart');
+    if (donutCanvas) {
+      const donutCtx = donutCanvas.getContext('2d');
+      if (donutChartInstance) donutChartInstance.destroy();
+      donutChartInstance = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Dispatched', 'Shop Balance'],
+          datasets: [{ data: [dispCount, balCount], backgroundColor: ['#2563eb', '#f59e0b'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '70%' }
+      });
+    }
+
+    setupChartsResizeObserver();
+  }
+
+  let chartsResizeObserver = null;
+  function setupChartsResizeObserver() {
+    if (chartsResizeObserver) return;
+    try {
+      const chartsRow = document.querySelector('.charts-row');
+      if (chartsRow && window.ResizeObserver) {
+        chartsResizeObserver = new ResizeObserver(() => {
+          resizeAllDashboardCharts();
+        });
+        chartsResizeObserver.observe(chartsRow);
+      }
+    } catch (e) {}
+  }
+
+  function handleGlobalSpoolSearch(term) {
+    const q = term.trim().toLowerCase();
+    const dropdown = document.getElementById('globalSpoolDropdown');
+    if (!q) { dropdown.style.display = 'none'; return; }
+
+    const matched = allRecordsCache.filter(r => {
+      return String(r.Spool_number || '').toLowerCase().includes(q) || String(r.Drawing_no || '').toLowerCase().includes(q);
+    }).slice(0, 30);
+
+    if (matched.length === 0) {
+      dropdown.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px; text-align:center;">No matching spools found</div>';
+      dropdown.style.display = 'block';
+      return;
+    }
+
+    dropdown.innerHTML = matched.map(r => `
+      <div class="search-dropdown-item" onclick="openSpoolTrackerModal(${r.id})">
+        <div><b>${r.Spool_number || 'N/A'}</b> <span style="font-size:11px; color:#0d9488;">(${r.Spool_size || '-'})</span></div>
+        <span style="color:#64748b; font-size:11.5px;">${r.Drawing_no || '-'}</span>
+      </div>
+    `).join('');
+    dropdown.style.display = 'block';
+  }
+
+  // 🟢 ૧. તારીખ વ્યવસ્થિત ફોર્મેટ (DD-MM-YYYY) કરવા માટેનું ફંક્શન
+  function formatDateDisplay(val) {
+    if (!val) return '-';
+    const str = String(val).trim();
+    if (str === '' || str.toLowerCase() === 'null') return '-';
+    const dPart = str.includes('T') ? str.split('T')[0] : str;
+    const parts = dPart.split('-');
+    if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    return str;
+  }
+
+  // 🟢 ૨. ૬ એ ૬ સ્ટેજની સંપૂર્ણ લાઈવ વિગતો સાથેનું Spool Tracker Modal
+  function openSpoolTrackerModal(id) {
+    const item = allRecordsCache.find(r => r.id === id);
+    if (!item) return;
+
+    document.getElementById('globalSpoolDropdown').style.display = 'none';
+    document.getElementById('globalSpoolSearchInput').value = item.Spool_number || '';
+
+    document.getElementById('modalTrackSpoolNo').innerText = `Spool: ${item.Spool_number || 'N/A'}`;
+    document.getElementById('modalTrackDwgNo').innerText = `Drawing: ${item.Drawing_no || '-'}`;
+    document.getElementById('modalTrackMeta').innerText = `Size: ${item.Spool_size || '-'} | Weld ID: ${item.Weld_id || '-'} | Bend Qty: ${item.Bend_qty || '0'}`;
+
+    const stages = [
+      { no: '01', title: 'ISSUED FOR BENDING', done: Boolean(item.Issued_for_bending), detail: `Date: ${formatDateDisplay(item.Issued_for_bending)}` },
+      { no: '02', title: 'BEND COMPLETED', done: Boolean(item.Bend_date), detail: `Date: ${formatDateDisplay(item.Bend_date)} | Bend Qty: ${item.Bend_qty || '-'}` },
+      { no: '03', title: 'FIT UP COMPLETED', done: Boolean(item.Fit_up_date), detail: `Date: ${formatDateDisplay(item.Fit_up_date)}` },
+      { no: '04', title: 'WELD VISUAL COMPLETED', done: Boolean(item.Weld_visual_date), detail: `Date: ${formatDateDisplay(item.Weld_visual_date)}` },
+      { no: '05', title: 'NDT CLEARANCE', done: Boolean(item.Ndt_clearance), detail: `Date: ${formatDateDisplay(item.Ndt_clearance)}` },
+      { no: '06', title: 'FINAL DISPATCH & DC NO', done: Boolean(item.Fd_date), detail: `Date: ${formatDateDisplay(item.Fd_date)} | DC No: ${item.Shift_dc_no || '-'}` }
+    ];
+
+    document.getElementById('modalTimelineList').innerHTML = stages.map(s => `
+      <div class="timeline-card ${s.done ? 'status-completed' : 'status-hold'}">
+        <div>
+          <span style="font-size: 13.5px;"><b>${s.no}. ${s.title}</b></span>
+          <div style="font-size: 12px; margin-top: 3px; color: ${s.done ? '#15803d' : '#9a3412'}; font-weight: 500;">
+            ${s.done ? s.detail : 'Stage Pending / Not Reached'}
+          </div>
+        </div>
+        <span class="stage-badge-tag ${s.done ? 'tag-completed' : 'tag-hold'}">${s.done ? 'COMPLETED' : 'HOLD / PENDING'}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('spoolTrackerModal').style.display = 'flex';
+  }
+
+  function closeSpoolTrackerModal() { 
+    document.getElementById('spoolTrackerModal').style.display = 'none'; 
+  }
+
+  // 🟢 ૩. તમામ ૬ ટેબલ્સનો Complete Excel File Download કરતો બેકઅપ કોડ
+  async function downloadAllTablesExcelBackup() {
+    if (!currentUser || currentUser.username !== 'admin') {
+      return alert("⚠️ માત્ર Admin પાસે જ Full Database Backup લેવાની પરમિશન છે!");
+    }
+
+    if (!confirm("શું તમે તમામ Database Tables નો સંપૂર્ણ બેકઅપ એક જ Excel ફાઇલમાં (અલગ-અલગ Sheet તરીકે) ડાઉનલોડ કરવા માંગો છો?")) return;
+
+    const btn = document.getElementById('btnFullBackupHub');
+    if (btn) btn.disabled = true;
+
+    const tablesToBackup = [
+      { tableName: 'piping_joints', sheetName: 'Master_Piping_Joints' },
+      { tableName: 'Line_list', sheetName: 'Line_List' },
+      { tableName: 'Sap_code', sheetName: 'SAP_Codes' },
+      { tableName: 'mto', sheetName: 'MTO_Register' },
+      { tableName: 'lhs_entries', sheetName: 'LHS_Entries' },
+      { tableName: 'ndt_lots', sheetName: 'NDT_Lots' }
+    ];
+
+    try {
+      const workbook = new ExcelJS.Workbook();
+      let totalRecordsBackedUp = 0;
+
+      for (const item of tablesToBackup) {
+        if (btn) btn.innerHTML = `<span>⏳</span><span>Fetching ${item.tableName}... Please wait...</span>`;
+
+        let allRows = [];
+        let from = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const { data, error } = await db
+            .from(item.tableName)
+            .select('*')
+            .order('id', { ascending: true })
+            .range(from, from + 999);
+
+          if (error) {
+            console.warn(`Skipping or error in ${item.tableName}:`, error.message);
+            hasMore = false;
+            break;
+          }
+
+          if (data && data.length > 0) {
+            allRows = allRows.concat(data);
+            from += 1000;
+            if (data.length < 1000) hasMore = false;
+          } else {
+            hasMore = false;
+          }
+        }
+
+        const worksheet = workbook.addWorksheet(item.sheetName, {
+          views: [{ state: 'frozen', ySplit: 1, showGridLines: true }]
+        });
+
+        if (allRows.length > 0) {
+          totalRecordsBackedUp += allRows.length;
+          const headers = Object.keys(allRows[0]);
+
+          const headerRow = worksheet.addRow(headers);
+          headerRow.height = 24;
+          headerRow.eachCell((cell) => {
+            cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            cell.border = {
+              top: { style: 'thin' },
+              left: { style: 'thin' },
+              bottom: { style: 'medium' },
+              right: { style: 'thin' }
+            };
+          });
+
+          allRows.forEach(rowObj => {
+            const rowValues = headers.map(h => {
+              const val = rowObj[h];
+              return (val !== null && val !== undefined) ? val : '';
+            });
+            const dataRow = worksheet.addRow(rowValues);
+            dataRow.height = 19;
+            dataRow.eachCell((cell) => {
+              cell.font = { name: 'Calibri', size: 10.5 };
+              cell.border = {
+                top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                bottom: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+              };
+            });
+          });
+
+          worksheet.columns.forEach((col, idx) => {
+            const headerLen = headers[idx] ? headers[idx].length : 10;
+            col.width = Math.max(headerLen + 6, 15);
+          });
+        } else {
+          worksheet.addRow([`No records found in ${item.tableName}`]);
+        }
+      }
+
+      if (btn) btn.innerHTML = `<span>⏳</span><span>Generating Excel file...</span>`;
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      const today = new Date().toISOString().split('T')[0];
+
+      link.href = URL.createObjectURL(blob);
+      link.download = `Piping_Full_Database_Backup_${today}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+
+      alert(`✅ બેકઅપ પૂર્ણ!\nતમામ ૬ ટેબલ્સના કુલ ${totalRecordsBackedUp} રેકોર્ડ્સ એક જ Excel ફાઇલમાં ડાઉનલોડ થઈ ગયા છે!`);
+
+    } catch (err) {
+      console.error("Backup Error:", err);
+      alert("❌ બેકઅપ લેવામાં ભૂલ આવી: " + err.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>📥</span><span>Backup All Database Tables (Single Excel File)</span>`;
+      }
+    }
+  }
+
+  
+  // 👁️ Password Show/Hide Toggle
+  function toggleLoginPasswordVisibility() {
+    const passInput = document.getElementById('loginPass');
+    const toggleBtn = document.getElementById('btnTogglePass');
+    if (!passInput) return;
+    if (passInput.type === 'password') {
+      passInput.type = 'text';
+      if (toggleBtn) toggleBtn.innerHTML = '🙈';
+    } else {
+      passInput.type = 'password';
+      if (toggleBtn) toggleBtn.innerHTML = '👁️';
+    }
+  }
+
+  // 🕒 Live Digital Clock & Auto Greeting
+  function startLiveClock() {
+    function tick() {
+      const now = new Date();
+      const timeEl = document.getElementById('clockTime');
+      const dateEl = document.getElementById('clockDate');
+      const greetingEl = document.getElementById('welcomeGreeting');
+      if (timeEl) {
+        timeEl.innerText = now.toLocaleTimeString('en-IN', { hour12: true });
+      }
+      if (dateEl) {
+        dateEl.innerText = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+      if (greetingEl && currentUser) {
+        const hour = now.getHours();
+        let g = "Good Evening";
+        if (hour < 12) g = "Good Morning";
+        else if (hour < 17) g = "Good Afternoon";
+        greetingEl.innerText = `${g}, ${currentUser.name || 'User'} 👋`;
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  startLiveClock();
+  window.addEventListener('DOMContentLoaded', checkSessionAuth);
+  window.addEventListener('resize', resizeAllDashboardCharts);
+</script>
+</body>
+</html>

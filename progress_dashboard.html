@@ -1,0 +1,1165 @@
+﻿<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dashboard Overview | Piping Console</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #f1f5f9;
+      --badge-green: #dcfce7;
+      --badge-green-text: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-navbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .btn-back {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-back:hover { background: #e2e8f0; color: #0f172a; }
+
+    .container {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 20px 28px 40px 28px;
+      box-sizing: border-box;
+    }
+
+    /* Top Reference Style Header */
+    .dashboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dashboard-title-area h2 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+    }
+
+    .dashboard-title-area p {
+      margin: 4px 0 0 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-badge {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    .btn-export {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transition: all 0.2s;
+    }
+    .btn-export:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    /* 4 Top Sleek KPI Cards */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .modern-kpi-card {
+      background: var(--card-bg);
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      position: relative;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .kpi-icon-pill {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 14px;
+      letter-spacing: -0.5px;
+    }
+
+    .kpi-footer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .tag-growth {
+      color: #16a34a;
+      font-weight: 700;
+      background: #f0fdf4;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Charts Row */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 2fr 1.1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+
+    .chart-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .chart-title-box h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .chart-title-box p {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .time-pills {
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 3px;
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .time-pill-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .time-pill-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Lower Table Card & Filters */
+    .card-table {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+      margin-top: 20px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      margin-top: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+    }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; text-align: left; }
+    th, td { border: 1px solid #e2e8f0; padding: 10px 12px; white-space: nowrap; }
+    th { background: #0f172a; color: #ffffff; font-weight: 700; position: sticky; top: 0; z-index: 5; }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+
+    /* Custom Filter Panel */
+    .filter-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .filter-group { display: flex; align-items: center; gap: 8px; position: relative; }
+    .filter-label { font-size: 12px; font-weight: 700; color: #475569; }
+
+    select, input[type="date"], input[type="text"] {
+      padding: 7px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: #fff;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .searchable-select-wrap { position: relative; }
+    .search-dropdown-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 250px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: white;
+      border: 1.5px solid #2563eb;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      z-index: 100;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+      display: none;
+    }
+    .search-dropdown-item {
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .search-dropdown-item:hover { background: #f0fdf4; color: #2563eb; font-weight: bold; }
+
+    .header-cell { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .filter-btn-icon {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .filter-btn-icon.active { background: #f59e0b; color: #000; border-color: #d97706; }
+
+    /* Floating Excel Filter Modal */
+    #excelFilterPopup {
+      position: absolute;
+      display: none;
+      z-index: 1000;
+      background: #ffffff;
+      border: 1.5px solid #2563eb;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.2);
+      width: 260px;
+      padding: 12px;
+    }
+    .popup-search { width: 100%; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; margin-bottom: 8px; }
+    .popup-options-list { max-height: 160px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; margin-bottom: 10px; background: #fafafa; }
+    .popup-item { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 3px 2px; }
+    .popup-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .popup-btn-ok { background: #2563eb; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; flex: 1; }
+    .popup-btn-clear { background: #64748b; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; font-weight: bold; cursor: pointer; flex: 1; }
+
+    @media (max-width: 900px) {
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top App Bar -->
+  <div class="top-navbar">
+    <div style="font-size: 15px; font-weight: 800; display:flex; align-items:center; gap:8px;">
+      <span style="color:#2563eb;">✦ PIPING CONSOLE</span>
+      <span id="navSubTitle" style="font-size: 12px; font-weight: 500; color: #94a3b8;"></span>
+    </div>
+    <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+  </div>
+
+  <div class="container">
+    
+    <!-- Header Area from Reference Image -->
+    <div class="dashboard-header">
+      <div class="dashboard-title-area">
+        <h2>Dashboard Overview</h2>
+        <p id="welcomeGreeting">Welcome back! Here's what's happening today in piping operations.</p>
+      </div>
+      <div class="header-actions">
+        <div class="date-badge">
+          <span>📅</span>
+          <span id="headerLiveDate">Oct 11, 2026</span>
+        </div>
+        <button class="btn-export" onclick="window.location.href='master_register.html'">
+          <span>📥</span>
+          <span>Export Data</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Sleek KPI Cards from Reference Image -->
+    <div class="kpi-row">
+      <!-- 1. Total Spools -->
+      <div class="modern-kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-name">Total Spool Scope</span>
+          <div class="kpi-icon-pill" style="background:#eff6ff; color:#2563eb;">📦</div>
+        </div>
+        <div class="kpi-value" id="cardTotalSpool">0</div>
+        <div class="kpi-footer">
+          <span class="tag-growth">Dispatched: <span id="cardDispSpool">0</span></span>
+          <span style="color:#64748b;">completed</span>
+        </div>
+      </div>
+
+      <!-- 2. Total Weld ID -->
+      <div class="modern-kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-name">Total Joints (Weld ID)</span>
+          <div class="kpi-icon-pill" style="background:#ede9fe; color:#7c3aed;">⚡</div>
+        </div>
+        <div class="kpi-value" id="cardTotalWeld">0</div>
+        <div class="kpi-footer">
+          <span class="tag-growth" style="color:#7c3aed; background:#f5f3ff;">Done: <span id="cardDispWeld">0</span></span>
+          <span style="color:#64748b;">welded joints</span>
+        </div>
+      </div>
+
+      <!-- 3. Total Bend Scope -->
+      <div class="modern-kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-name">Total Bend Scope</span>
+          <div class="kpi-icon-pill" style="background:#f0fdf4; color:#16a34a;">📐</div>
+        </div>
+        <div class="kpi-value" id="cardTotalBend">0</div>
+        <div class="kpi-footer">
+          <span class="tag-growth">Done: <span id="cardDispBend">0</span></span>
+          <span style="color:#64748b;">bended qty</span>
+        </div>
+      </div>
+
+      <!-- 4. Dispatch Rate -->
+      <div class="modern-kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-name">Dispatch Completion</span>
+          <div class="kpi-icon-pill" style="background:#fef3c7; color:#d97706;">📊</div>
+        </div>
+        <div class="kpi-value" id="cardCompletionRate">0%</div>
+        <div class="kpi-footer">
+          <span class="tag-growth" id="cardPendingSpools">0 Spools</span>
+          <span style="color:#64748b;">balance in shop</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row from Reference Image -->
+    <div class="charts-row">
+      <!-- Wave Line Chart (Stage Progress Pipeline) -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-box">
+            <h3>Stage Progression Pipeline</h3>
+            <p></p>
+          </div>
+          <div class="time-pills">
+            <button class="time-pill-btn active">Live</button>
+            <button class="time-pill-btn" onclick="refreshProgressData()">Refresh</button>
+          </div>
+        </div>
+        <div style="height: 290px;">
+          <canvas id="pipelineWaveChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Donut Chart (Dispatched vs Balance) -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div class="chart-title-box">
+            <h3>Spool Status Ratio</h3>
+            <p></p>
+          </div>
+        </div>
+        <div style="height: 290px; display:flex; justify-content:center; align-items:center;">
+          <canvas id="statusDonutChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage-Wise Detailed Table Card -->
+    <div class="card-table">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px;">
+        <div>
+          <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">Stage-Wise Progress</h3>
+          <p style="margin:2px 0 0 0; font-size:12px; color:#64748b;"></p>
+        </div>
+        <button type="button" class="btn-export" style="background:#0f172a;" onclick="refreshProgressData()">🔄 Refresh</button>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 45px; text-align: center;">Stage</th>
+              <th>Stage Description</th>
+              <th style="text-align: center; background:#16a34a;">Completed Spools</th>
+              <th style="text-align: center; background:#15803d;">Completed Weld ID</th>
+              <th style="text-align: center; background:#047857;">Completed Bend Qty</th>
+              <th style="text-align: center; background:#ea580c;">Balance Spools</th>
+              <th style="text-align: center; background:#c2410c;">Balance Weld ID</th>
+              <th style="text-align: center; background:#b45309;">Balance Bend Qty</th>
+            </tr>
+          </thead>
+          <tbody id="progressTableBody">
+            <tr><td colspan="8" style="text-align:center; padding:20px; color:#2563eb;">⏳ Loading Progress Data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Custom Stage & DC No Filter Query Section -->
+    <div class="card-table">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">Custom Stage Filter</h3>
+          <span id="customFilteredCount" style="font-size:12px; font-weight:bold; color:#2563eb; background:#eff6ff; padding:3px 10px; border-radius:12px;">Records: 0</span>
+        </div>
+        <button type="button" class="btn-back" style="padding:4px 10px; font-size:11.5px;" onclick="clearBottomTableColumnFilters()">🔄 Clear Column Filters</button>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-group">
+          <label class="filter-label">Select Option:</label>
+          <select id="customStageSelect" onchange="onCustomStageChange()">
+            <option value="">-- Select Stage / Option --</option>
+            <option value="BEND">BEND</option>
+            <option value="FIT UP">FIT UP</option>
+            <option value="WELD VISUAL">WELD VISUAL</option>
+            <option value="NDT CLEARANCE">NDT CLEARANCE</option>
+            <option value="FINAL DISPATCH">FINAL DISPATCH</option>
+            <option value="DC NO">DC NO</option>
+          </select>
+        </div>
+
+        <div class="filter-group" id="customStatusRadioGroup" style="display: none;">
+          <label class="filter-label">Status:</label>
+          <div style="background:#fff; border:1px solid #cbd5e1; border-radius:20px; padding:4px 12px; display:flex; gap:12px;">
+            <label style="font-size:12px; font-weight:bold; cursor:pointer;"><input type="radio" name="customStatusRadio" value="completed" checked onchange="applyCustomFilter()"> Completed</label>
+            <label style="font-size:12px; font-weight:bold; cursor:pointer;"><input type="radio" name="customStatusRadio" value="not_completed" onchange="applyCustomFilter()"> Not completed</label>
+          </div>
+        </div>
+
+        <div class="filter-group" id="customDcNoGroup" style="display: none;">
+          <label class="filter-label">Search DC No:</label>
+          <div class="searchable-select-wrap">
+            <input type="text" id="dcSearchInput" placeholder="Type DC No..." oninput="handleDcSearchInput(this.value)" autocomplete="off">
+            <div id="dcDropdownList" class="search-dropdown-menu"></div>
+          </div>
+        </div>
+
+        <div class="filter-group" id="customDateRangeGroup" style="display: none;">
+          <label class="filter-label">From Date:</label>
+          <input type="date" id="customDateFrom" onchange="applyCustomFilter()">
+          <label class="filter-label">To Date:</label>
+          <input type="date" id="customDateTo" onchange="applyCustomFilter()">
+        </div>
+
+        <button type="button" class="btn-back" onclick="resetCustomFilter()">🔄 Reset All</button>
+      </div>
+
+      <div class="table-container" style="max-height: 55vh;">
+        <table>
+          <thead>
+            <tr id="customTableHeadRow" style="background:#0f172a; color:white;">
+              <th>Sr.</th><th>id</th><th>Drawing_no</th><th>Spool_number</th><th>Spool_size</th>
+              <th>Rev_no</th><th>Bend_qty</th><th>Weld_id</th>
+            </tr>
+          </thead>
+          <tbody id="customTableBody">
+            <tr><td colspan="15" style="text-align:center; padding:18px; color:#64748b;">Select Stage or DC NO.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Floating Excel Filter Modal -->
+  <div id="excelFilterPopup">
+    <input type="text" id="popupSearchInput" class="popup-search" placeholder="Search..." oninput="onPopupSearch(this.value)">
+    <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 4px;">
+      <input type="checkbox" id="popupSelectAll" onchange="togglePopupSelectAll(this.checked)">
+      <label for="popupSelectAll" style="font-size: 12px; font-weight: bold; cursor: pointer;">(Select All)</label>
+    </div>
+    <div id="popupOptionsList" class="popup-options-list"></div>
+    <div class="popup-actions">
+      <button type="button" class="popup-btn-ok" onclick="applyPopupFilter()">OK</button>
+      <button type="button" class="popup-btn-clear" onclick="clearCurrentPopupFilter()">Clear</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allRecordsCache = [];
+    let customBaseRows = [];
+    let activeCustomFilteredRows = [];
+    let bottomTableColumnFilters = {};
+    let currentPopupContext = { colKey: '', allValues: [] };
+
+    let waveChartInstance = null;
+    let donutChartInstance = null;
+
+    function verifySession() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      document.getElementById('navSubTitle').innerText = `| User: ${user.name}`;
+      document.getElementById('welcomeGreeting').innerText = `Welcome back, ${user.name}!`;
+      return true;
+    }
+
+    function calculateWeldSum(rows) {
+      let sum = 0;
+      rows.forEach(r => {
+        const rawVal = r.Weld_id !== undefined ? r.Weld_id : (r.weld_id !== undefined ? r.weld_id : r.Joint_no);
+        if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '') {
+          const cleaned = String(rawVal).replace(/[^0-9.]/g, '');
+          const num = parseFloat(cleaned);
+          if (!isNaN(num)) sum += num;
+        }
+      });
+      return Number.isInteger(sum) ? sum : parseFloat(sum.toFixed(2));
+    }
+
+    function calculateBendSum(rows) {
+      let sum = 0;
+      rows.forEach(r => {
+        const rawVal = r.Bend_qty !== undefined ? r.Bend_qty : r.bend_qty;
+        if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== '') {
+          const cleaned = String(rawVal).replace(/[^0-9.]/g, '');
+          const num = parseFloat(cleaned);
+          if (!isNaN(num)) sum += num;
+        }
+      });
+      return Number.isInteger(sum) ? sum : parseFloat(sum.toFixed(2));
+    }
+
+    function formatDateDisplay(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (str === '' || str.toLowerCase() === 'null') return '-';
+      const dPart = str.includes('T') ? str.split('T')[0] : str;
+      const parts = dPart.split('-');
+      if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      return str;
+    }
+
+    async function ensureAllRecordsCached() {
+      if (allRecordsCache.length > 0) return allRecordsCache;
+      let allRows = [];
+      let from = 0;
+      const step = 1000;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await db.from('piping_joints').select('*').order('id', { ascending: true }).range(from, from + step - 1);
+        if (error) break;
+        if (data && data.length > 0) {
+          allRows = allRows.concat(data);
+          from += step;
+          if (data.length < step) hasMore = false;
+        } else {
+          hasMore = false;
+        }
+      }
+      allRecordsCache = allRows;
+      return allRecordsCache;
+    }
+
+    async function refreshProgressData() {
+      allRecordsCache = [];
+      await loadProgressDashboardData();
+      applyCustomFilter();
+    }
+
+    async function loadProgressDashboardData() {
+      const tbody = document.getElementById('progressTableBody');
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#2563eb;">⏳ Calculating Progress Data...</td></tr>';
+
+      const allRows = await ensureAllRecordsCached();
+
+      if (allRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:15px;">No records found in database.</td></tr>';
+        return;
+      }
+
+      const dispatchedRows = allRows.filter(r => r.Fd_date !== null && r.Fd_date !== undefined && String(r.Fd_date).trim() !== '');
+
+      // 1. Spools
+      const totalSpoolsCount = new Set(allRows.map(r => r.Spool_number).filter(Boolean)).size;
+      const dispSpoolsCount = new Set(dispatchedRows.map(r => r.Spool_number).filter(Boolean)).size;
+      document.getElementById('cardTotalSpool').innerText = totalSpoolsCount;
+      document.getElementById('cardDispSpool').innerText = dispSpoolsCount;
+
+      // 2. Weld ID
+      const totalWeldSum = calculateWeldSum(allRows);
+      const dispWeldSum = calculateWeldSum(dispatchedRows);
+      document.getElementById('cardTotalWeld').innerText = totalWeldSum;
+      document.getElementById('cardDispWeld').innerText = dispWeldSum;
+
+      // 3. Bend Qty
+      const totalBendSum = calculateBendSum(allRows);
+      const dispBendSum = calculateBendSum(dispatchedRows);
+      document.getElementById('cardTotalBend').innerText = totalBendSum;
+      document.getElementById('cardDispBend').innerText = dispBendSum;
+
+      // 4. Rate
+      const pct = totalSpoolsCount > 0 ? ((dispSpoolsCount / totalSpoolsCount) * 100).toFixed(1) : 0;
+      document.getElementById('cardCompletionRate').innerText = `${pct}%`;
+      document.getElementById('cardPendingSpools').innerText = `${totalSpoolsCount - dispSpoolsCount} Spools`;
+
+      const stagesConfig = [
+        { no: '01', name: 'ISSUED FOR BENDING', isComp: r => r.Issued_for_bending !== null && r.Issued_for_bending !== undefined && String(r.Issued_for_bending).trim() !== '', isBal: r => (!r.Bend_date || String(r.Bend_date).trim() === '') && (!r.Issued_for_bending || String(r.Issued_for_bending).trim() === '') },
+        { no: '02', name: 'BEND COMPLETED', isComp: r => r.Bend_date !== null && r.Bend_date !== undefined && String(r.Bend_date).trim() !== '', isBal: r => (!r.Bend_date || String(r.Bend_date).trim() === '') && r.Issued_for_bending !== null && String(r.Issued_for_bending).trim() !== '' },
+        { no: '03', name: 'FIT UP COMPLETED', isComp: r => r.Fit_up_date !== null && r.Fit_up_date !== undefined && String(r.Fit_up_date).trim() !== '', isBal: r => r.Bend_date !== null && String(r.Bend_date).trim() !== '' && (!r.Fit_up_date || String(r.Fit_up_date).trim() === '') },
+        { no: '04', name: 'WELD VISUAL COMPLETED', isComp: r => r.Weld_visual_date !== null && r.Weld_visual_date !== undefined && String(r.Weld_visual_date).trim() !== '', isBal: r => r.Fit_up_date !== null && String(r.Fit_up_date).trim() !== '' && (!r.Weld_visual_date || String(r.Weld_visual_date).trim() === '') },
+        { no: '05', name: 'NDT CLEARANCE', isComp: r => r.Ndt_clearance !== null && r.Ndt_clearance !== undefined && String(r.Ndt_clearance).trim() !== '', isBal: r => r.Weld_visual_date !== null && String(r.Weld_visual_date).trim() !== '' && (!r.Ndt_clearance || String(r.Ndt_clearance).trim() === '') },
+        { no: '06', name: 'FINAL DISPATCH & DC NO', isComp: r => r.Fd_date !== null && r.Fd_date !== undefined && String(r.Fd_date).trim() !== '', isBal: r => r.Ndt_clearance !== null && String(r.Ndt_clearance).trim() !== '' && (!r.Fd_date || String(r.Fd_date).trim() === '') }
+      ];
+
+      const stageLabels = [];
+      const stageCompletions = [];
+
+      tbody.innerHTML = stagesConfig.map(st => {
+        const compRows = allRows.filter(st.isComp);
+        const balRows = allRows.filter(st.isBal);
+        
+        const compSpools = new Set(compRows.map(r => r.Spool_number).filter(Boolean)).size;
+        const compWelds = calculateWeldSum(compRows);
+        const compBends = calculateBendSum(compRows);
+
+        const balSpools = new Set(balRows.map(r => r.Spool_number).filter(Boolean)).size;
+        const balWelds = calculateWeldSum(balRows);
+        const balBends = calculateBendSum(balRows);
+
+        stageLabels.push(st.name.replace(' COMPLETED', ''));
+        stageCompletions.push(compSpools);
+
+        return `
+          <tr>
+            <td style="text-align: center; font-weight: 800; background: #f8fafc;">${st.no}</td>
+            <td style="font-weight: 700; color: #0f172a;">${st.name}</td>
+            <td style="text-align: center; font-weight: bold; color: #16a34a; background: #f0fdf4;">${compSpools}</td>
+            <td style="text-align: center; font-weight: bold; color: #15803d; background: #f0fdf4;">${compWelds}</td>
+            <td style="text-align: center; font-weight: bold; color: #047857; background: #ecfdf5;">${compBends}</td>
+            <td style="text-align: center; font-weight: bold; color: #ea580c; background: #fff7ed;">${balSpools}</td>
+            <td style="text-align: center; font-weight: bold; color: #c2410c; background: #fff7ed;">${balWelds}</td>
+            <td style="text-align: center; font-weight: bold; color: #b45309; background: #fefce8;">${balBends}</td>
+          </tr>
+        `;
+      }).join('');
+
+      renderFigmaCharts(stageLabels, stageCompletions, dispSpoolsCount, totalSpoolsCount - dispSpoolsCount);
+    }
+
+    function renderFigmaCharts(stageLabels, stageCompletions, dispCount, balCount) {
+      // 1. Wave Line Chart
+      const waveCtx = document.getElementById('pipelineWaveChart').getContext('2d');
+      if (waveChartInstance) waveChartInstance.destroy();
+
+      const gradient = waveCtx.createLinearGradient(0, 0, 0, 240);
+      gradient.addColorStop(0, 'rgba(37, 99, 235, 0.25)');
+      gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+      waveChartInstance = new Chart(waveCtx, {
+        type: 'line',
+        data: {
+          labels: stageLabels,
+          datasets: [{
+            label: 'Completed Spools',
+            data: stageCompletions,
+            borderColor: '#2563eb',
+            borderWidth: 3,
+            fill: true,
+            backgroundColor: gradient,
+            tension: 0.45,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#2563eb',
+            pointBorderWidth: 2,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: '#f1f5f9' }, beginAtZero: false }
+          }
+        }
+      });
+
+      // 2. Donut Chart
+      const donutCtx = document.getElementById('statusDonutChart').getContext('2d');
+      if (donutChartInstance) donutChartInstance.destroy();
+
+      donutChartInstance = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Dispatched', 'Shop Balance'],
+          datasets: [{
+            data: [dispCount, balCount],
+            backgroundColor: ['#2563eb', '#f59e0b'],
+            borderWidth: 4,
+            borderColor: '#ffffff',
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12, weight: 600 } } }
+          }
+        }
+      });
+    }
+
+    /* Custom Query Panel Logic */
+    function onCustomStageChange() {
+      const stage = document.getElementById('customStageSelect').value;
+      const radioGroup = document.getElementById('customStatusRadioGroup');
+      const dcGroup = document.getElementById('customDcNoGroup');
+      const dateRangeGroup = document.getElementById('customDateRangeGroup');
+
+      bottomTableColumnFilters = {};
+      closeExcelPopup();
+
+      if (!stage) {
+        radioGroup.style.display = 'none';
+        dcGroup.style.display = 'none';
+        dateRangeGroup.style.display = 'none';
+        resetCustomFilter();
+        return;
+      }
+
+      if (stage === 'DC NO') {
+        radioGroup.style.display = 'none';
+        dcGroup.style.display = 'inline-flex';
+        dateRangeGroup.style.display = 'none';
+        document.getElementById('dcSearchInput').value = '';
+        handleDcSearchInput('');
+      } else {
+        radioGroup.style.display = 'inline-flex';
+        dcGroup.style.display = 'none';
+        dateRangeGroup.style.display = 'inline-flex';
+      }
+
+      applyCustomFilter();
+    }
+
+    function handleDcSearchInput(query) {
+      const dropdown = document.getElementById('dcDropdownList');
+      const val = query.toLowerCase().trim();
+
+      const dcSet = new Set();
+      allRecordsCache.forEach(r => {
+        if (r.Shift_dc_no && String(r.Shift_dc_no).trim() !== '' && String(r.Shift_dc_no).toLowerCase() !== 'null') {
+          dcSet.add(String(r.Shift_dc_no).trim());
+        }
+      });
+      const allDcs = Array.from(dcSet).sort();
+      const matched = allDcs.filter(dc => dc.toLowerCase().includes(val));
+
+      if (matched.length === 0) {
+        dropdown.innerHTML = '<div style="padding:8px 12px; color:#94a3b8; font-size:12px;">No DC No found</div>';
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      dropdown.innerHTML = matched.map(dc => `
+        <div class="search-dropdown-item" onclick="selectDcNo('${escapeHtml(dc)}')">${escapeHtml(dc)}</div>
+      `).join('');
+      dropdown.style.display = 'block';
+    }
+
+    function selectDcNo(dc) {
+      document.getElementById('dcSearchInput').value = dc;
+      document.getElementById('dcDropdownList').style.display = 'none';
+      bottomTableColumnFilters = {};
+      applyCustomFilter();
+    }
+
+    function resetCustomFilter() {
+      document.getElementById('customStageSelect').value = '';
+      document.getElementById('dcSearchInput').value = '';
+      document.getElementById('customDateFrom').value = '';
+      document.getElementById('customDateTo').value = '';
+      document.getElementById('customStatusRadioGroup').style.display = 'none';
+      document.getElementById('customDcNoGroup').style.display = 'none';
+      document.getElementById('customDateRangeGroup').style.display = 'none';
+      document.getElementById('customFilteredCount').innerText = 'Records: 0';
+      bottomTableColumnFilters = {};
+      closeExcelPopup();
+
+      const head = document.getElementById('customTableHeadRow');
+      head.innerHTML = `
+        <th>Sr.</th><th>id</th><th>Drawing_no</th><th>Spool_number</th><th>Spool_size</th>
+        <th>Rev_no</th><th>Bend_qty</th><th>Weld_id</th>
+      `;
+      document.getElementById('customTableBody').innerHTML = '<tr><td colspan="15" style="text-align:center; padding:18px; color:#64748b;">કૃપા કરીને ઉપરથી Stage અથવા DC NO પસંદ કરો.</td></tr>';
+    }
+
+    function clearBottomTableColumnFilters() {
+      bottomTableColumnFilters = {};
+      closeExcelPopup();
+      applyBottomTableColumnFilters();
+    }
+
+    function getCurrentDisplayColumns(stage) {
+      const base = ['id', 'Drawing_no', 'Spool_number', 'Spool_size', 'Rev_no', 'Bend_qty', 'Weld_id'];
+      if (stage === 'BEND') return [...base, 'Bend_date'];
+      if (stage === 'FIT UP') return [...base, 'Fit_up_date'];
+      if (stage === 'WELD VISUAL') return [...base, 'Weld_visual_date'];
+      if (stage === 'NDT CLEARANCE') return [...base, 'Ndt_clearance'];
+      if (stage === 'FINAL DISPATCH') return [...base, 'Fd_date', 'Shift_dc_no'];
+      if (stage === 'DC NO') return [...base, 'Bend_date', 'Fit_up_date', 'Weld_visual_date', 'Ndt_clearance', 'Fd_date', 'Shift_dc_no'];
+      return base;
+    }
+
+    function applyCustomFilter() {
+      const stage = document.getElementById('customStageSelect').value;
+      if (!stage) return;
+
+      const statusRadio = document.querySelector('input[name="customStatusRadio"]:checked');
+      const isCompleted = statusRadio ? (statusRadio.value === 'completed') : true;
+
+      const dateFrom = document.getElementById('customDateFrom').value;
+      const dateTo = document.getElementById('customDateTo').value;
+
+      let dateFieldToCheck = null;
+      if (stage === 'BEND') dateFieldToCheck = 'Bend_date';
+      else if (stage === 'FIT UP') dateFieldToCheck = 'Fit_up_date';
+      else if (stage === 'WELD VISUAL') dateFieldToCheck = 'Weld_visual_date';
+      else if (stage === 'NDT CLEARANCE') dateFieldToCheck = 'Ndt_clearance';
+      else if (stage === 'FINAL DISPATCH') dateFieldToCheck = 'Fd_date';
+
+      customBaseRows = allRecordsCache.filter(r => {
+        if (stage === 'DC NO') {
+          const selectedDc = document.getElementById('dcSearchInput').value.trim();
+          if (!selectedDc) return false;
+          return String(r.Shift_dc_no || '').trim() === selectedDc;
+        }
+
+        let isDone = false;
+        if (stage === 'BEND') isDone = Boolean(r.Bend_date);
+        else if (stage === 'FIT UP') isDone = Boolean(r.Fit_up_date);
+        else if (stage === 'WELD VISUAL') isDone = Boolean(r.Weld_visual_date);
+        else if (stage === 'NDT CLEARANCE') isDone = Boolean(r.Ndt_clearance);
+        else if (stage === 'FINAL DISPATCH') isDone = Boolean(r.Fd_date);
+
+        if (isCompleted ? !isDone : isDone) return false;
+
+        if (isCompleted && dateFieldToCheck && (dateFrom || dateTo)) {
+          const rawDate = r[dateFieldToCheck];
+          if (!rawDate) return false;
+          const dStr = String(rawDate).includes('T') ? String(rawDate).split('T')[0] : String(rawDate).trim();
+          if (dateFrom && dStr < dateFrom) return false;
+          if (dateTo && dStr > dateTo) return false;
+        }
+
+        return true;
+      });
+
+      applyBottomTableColumnFilters();
+    }
+
+    function renderBottomTableHeader(cols) {
+      const theadRow = document.getElementById('customTableHeadRow');
+      theadRow.innerHTML = '<th>Sr.</th>' + cols.map(c => `
+        <th>
+          <div class="header-cell">
+            <span>${c}</span>
+            <button class="filter-btn-icon ${bottomTableColumnFilters[c] ? 'active' : ''}" onclick="openBottomExcelFilter(event, '${c}')">🔽</button>
+          </div>
+        </th>
+      `).join('');
+    }
+
+    function applyBottomTableColumnFilters() {
+      const stage = document.getElementById('customStageSelect').value;
+      const displayColumns = getCurrentDisplayColumns(stage);
+
+      activeCustomFilteredRows = customBaseRows.filter(r => {
+        for (const [colKey, allowedSet] of Object.entries(bottomTableColumnFilters)) {
+          let val = r[colKey] !== undefined ? r[colKey] : '';
+          val = String(val === null ? '' : val).trim();
+          const isDate = colKey.toLowerCase().includes('date') || colKey.toLowerCase().includes('clearance');
+          const displayVal = val === '' ? '(Blank)' : (isDate ? formatDateDisplay(val) : val);
+          if (!allowedSet.has(displayVal)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('customFilteredCount').innerText = `Records: ${activeCustomFilteredRows.length}`;
+      renderBottomTableHeader(displayColumns);
+      renderBottomTableBody(displayColumns);
+    }
+
+    function renderBottomTableBody(displayColumns) {
+      const tbody = document.getElementById('customTableBody');
+      if (activeCustomFilteredRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${displayColumns.length + 1}" style="text-align:center; padding:18px; color:#c2410c; font-weight:bold;">⚠️ પસંદ કરેલ ફિલ્ટર મુજબ કોઈ રેકોર્ડ મળ્યો નથી.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = activeCustomFilteredRows.map((r, idx) => {
+        const rowCells = displayColumns.map(col => {
+          let val = r[col];
+          if (col.toLowerCase().includes('date') || col === 'Ndt_clearance') {
+            val = formatDateDisplay(val);
+          }
+          if (val === null || val === undefined || String(val).trim() === '' || String(val).toLowerCase() === 'null') {
+            val = '-';
+          }
+          return `<td>${val}</td>`;
+        }).join('');
+
+        return `<tr><td style="text-align:center; font-weight:bold; background:#f8fafc;">${idx + 1}</td>${rowCells}</tr>`;
+      }).join('');
+    }
+
+    function openBottomExcelFilter(e, colKey) {
+      e.stopPropagation();
+      const popup = document.getElementById('excelFilterPopup');
+      const rect = e.target.getBoundingClientRect();
+      let top = rect.bottom + window.scrollY + 6;
+      let left = rect.left + window.scrollX - 100;
+      if (left + 270 > window.innerWidth) left = window.innerWidth - 280;
+      if (left < 10) left = 10;
+
+      popup.style.top = `${top}px`;
+      popup.style.left = `${left}px`;
+      popup.style.display = 'block';
+
+      currentPopupContext.colKey = colKey;
+
+      const sourceRows = customBaseRows.filter(r => {
+        for (const [filterCol, allowedSet] of Object.entries(bottomTableColumnFilters)) {
+          if (filterCol === colKey) continue;
+          let val = r[filterCol] !== undefined ? r[filterCol] : '';
+          val = String(val === null ? '' : val).trim();
+          const isDate = filterCol.toLowerCase().includes('date') || filterCol.toLowerCase().includes('clearance');
+          const displayVal = val === '' ? '(Blank)' : (isDate ? formatDateDisplay(val) : val);
+          if (!allowedSet.has(displayVal)) return false;
+        }
+        return true;
+      });
+
+      const valueMap = new Map();
+      const isDateCol = colKey.toLowerCase().includes('date') || colKey.toLowerCase().includes('clearance');
+
+      sourceRows.forEach(r => {
+        let val = r[colKey] !== undefined ? r[colKey] : '';
+        if (val === null || val === undefined) val = '';
+        val = String(val).trim();
+        let displayVal = val === '' ? '(Blank)' : (isDateCol ? formatDateDisplay(val) : val);
+        valueMap.set(displayVal, (valueMap.get(displayVal) || 0) + 1);
+      });
+
+      const distinctSorted = Array.from(valueMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      currentPopupContext.allValues = distinctSorted;
+
+      const currentSelectedSet = bottomTableColumnFilters[colKey] || null;
+      document.getElementById('popupSearchInput').value = '';
+      document.getElementById('popupSearchInput').placeholder = `Search in ${colKey}...`;
+      renderPopupCheckboxes(distinctSorted, currentSelectedSet);
+    }
+
+    function renderPopupCheckboxes(items, selectedSet) {
+      const container = document.getElementById('popupOptionsList');
+      container.innerHTML = items.map(([val, count], idx) => {
+        const isChecked = selectedSet === null || selectedSet.has(val);
+        return `
+          <div class="popup-item">
+            <input type="checkbox" id="chk_opt_${idx}" value="${escapeHtml(val)}" ${isChecked ? 'checked' : ''}>
+            <label for="chk_opt_${idx}" style="cursor:pointer; font-size:12px; margin:0;">${escapeHtml(val)} <span style="color:#64748b;">(${count})</span></label>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('popupSelectAll').checked = items.every(([val]) => selectedSet === null || selectedSet.has(val));
+    }
+
+    function onPopupSearch(term) {
+      const q = term.toLowerCase().trim();
+      const filtered = currentPopupContext.allValues.filter(([val]) => val.toLowerCase().includes(q));
+      const currentSelectedSet = bottomTableColumnFilters[currentPopupContext.colKey] || null;
+      renderPopupCheckboxes(filtered, currentSelectedSet);
+    }
+
+    function togglePopupSelectAll(checked) {
+      document.querySelectorAll('#popupOptionsList input[type="checkbox"]').forEach(chk => { chk.checked = checked; });
+    }
+
+    function applyPopupFilter() {
+      const selected = new Set();
+      document.querySelectorAll('#popupOptionsList input[type="checkbox"]').forEach(c => { if (c.checked) selected.add(c.value); });
+      const { colKey, allValues } = currentPopupContext;
+
+      if (selected.size === allValues.length) delete bottomTableColumnFilters[colKey];
+      else bottomTableColumnFilters[colKey] = selected;
+
+      closeExcelPopup();
+      applyBottomTableColumnFilters();
+    }
+
+    function clearCurrentPopupFilter() {
+      delete bottomTableColumnFilters[currentPopupContext.colKey];
+      closeExcelPopup();
+      applyBottomTableColumnFilters();
+    }
+
+    function closeExcelPopup() {
+      document.getElementById('excelFilterPopup').style.display = 'none';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('click', (e) => {
+      const popup = document.getElementById('excelFilterPopup');
+      if (popup && popup.style.display === 'block' && !popup.contains(e.target) && !e.target.classList.contains('filter-btn-icon')) {
+        closeExcelPopup();
+      }
+      if (!e.target.closest('.searchable-select-wrap')) {
+        const dcDrop = document.getElementById('dcDropdownList');
+        if (dcDrop) dcDrop.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (verifySession()) {
+        const today = new Date();
+        const options = { month: 'short', day: 'numeric', year: 'numeric' };
+        document.getElementById('headerLiveDate').innerText = today.toLocaleDateString('en-US', options);
+        await loadProgressDashboardData();
+      }
+    });
+  </script>
+</body>
+</html>
+
