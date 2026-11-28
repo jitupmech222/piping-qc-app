@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>PFS Mobile Pro - Piping Operations</title>
+  
+  <!-- PWA & Mobile Meta Tags -->
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#070c18">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PFS Mobile">
+
+  <!-- External Fonts & Scripts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg: #070c18;
+      --surface-1: #0e1526;
+      --surface-2: #162038;
+      --surface-3: #1f2c4c;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-focus: rgba(20, 184, 166, 0.5);
+      
+      --teal: #0d9488;
+      --teal-glow: #14b8a6;
+      --primary: #2563eb;
+      --primary-glow: #3b82f6;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #ef4444;
+      
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --nav-height: 68px;
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =========================================================
+       1. LOGIN OVERLAY (NATIVE MOBILE SHEET)
+    ========================================================= */
+    #mobileLoginOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 20%, #162038 0%, #070c18 100%);
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .login-sheet {
+      width: 100%;
+      max-width: 380px;
+      background: rgba(14, 21, 38, 0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 32px 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      text-align: center;
+    }
+
+    .login-logo {
+      height: 58px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 14px;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+    }
+
+    .login-brand-name {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+
+    .login-tagline {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--teal-glow);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-top: 3px;
+      margin-bottom: 24px;
+    }
+
+    .login-input-wrap {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .login-input-wrap label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .pro-input {
+      width: 100%;
+      height: 48px;
+      padding: 0 16px;
+      background: #090e1a;
+      border: 1.5px solid var(--card-border);
+      border-radius: 14px;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .pro-input:focus {
+      border-color: var(--teal-glow);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25);
+    }
+
+    .pass-container {
+      position: relative;
+    }
+    .btn-pass-toggle {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .btn-login-main {
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 10px;
+      box-shadow: 0 8px 24px rgba(13, 148, 136, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .btn-login-main:active {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+
+    .login-err-msg {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #f87171;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* =========================================================
+       2. TOP NATIVE APP BAR
+    ========================================================= */
+    .app-top-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(7, 12, 24, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--card-border);
+      padding: calc(10px + var(--safe-top)) 16px 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-logo {
+      height: 34px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .header-title-box h1 {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .header-title-box .status-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--teal-glow);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .status-dot-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--teal-glow);
+      box-shadow: 0 0 8px var(--teal-glow);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .icon-circle-btn:active {
+      transform: scale(0.92);
+      background: var(--surface-2);
+      border-color: var(--teal-glow);
+      color: #fff;
+    }
+
+    /* PWA Prompt Pill */
+    .pwa-pill-bar {
+      background: linear-gradient(90deg, rgba(13, 148, 136, 0.25) 0%, rgba(37, 99, 235, 0.25) 100%);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      padding: 10px 16px;
+      margin: 12px 16px 0 16px;
+      border-radius: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pwa-pill-bar span {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .pwa-pill-btn {
+      background: var(--teal);
+      color: #ffffff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       3. MAIN VIEWPORTS & TABS
+    ========================================================= */
+    .app-viewport {
+      flex: 1;
+      padding: 14px 16px calc(var(--nav-height) + 24px + var(--safe-bottom)) 16px;
+      max-width: 580px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .view-tab {
+      display: none;
+      animation: viewSlide 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .view-tab.active {
+      display: block;
+    }
+    @keyframes viewSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Section Subhead */
+    .view-subhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      margin-top: 4px;
+    }
+    .view-subhead h2 {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* =========================================================
+       4. DASHBOARD TAB COMPONENTS
+    ========================================================= */
+    .kpi-deck {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card-pro {
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+    .kpi-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 4px;
+    }
+    .kpi-card-metric {
+      font-size: 24px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    /* Charts Glass Container */
+    .chart-deck-box {
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .chart-deck-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 210px;
+    }
+
+    /* Operations Hub Tiles */
+    .hub-grid-mobile {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .hub-tile {
+      background: var(--surface-1);
+      border: 1.5px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .hub-tile:active {
+      transform: scale(0.96);
+      border-color: var(--teal-glow);
+      background: rgba(13, 148, 136, 0.12);
+    }
+    .hub-tile-icon {
+      font-size: 24px;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .hub-tile-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hub-tile-desc {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================================
+       5. INSIDE ENTRY FORM (PROFESSIONAL OPERATION WORKFLOW)
+    ========================================================= */
+    .pro-form-panel {
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 18px 16px 24px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      margin-bottom: 16px;
+    }
+
+    /* Horizontal Stage Pills Selector */
+    .stage-pill-slider {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+    .stage-pill-slider::-webkit-scrollbar { display: none; }
+
+    .stage-badge-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .stage-badge-pill.active {
+      background: linear-gradient(135deg, var(--teal) 0%, #0f766e 100%);
+      border-color: var(--teal-glow);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.4);
+    }
+
+    .form-group-mobile {
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .form-group-mobile label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    /* Search & Barcode-like Spool Input */
+    .spool-search-wrapper {
+      position: relative;
+    }
+    .spool-search-wrapper .search-left-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    .spool-search-input {
+      width: 100%;
+      height: 50px;
+      padding: 0 42px 0 40px;
+      background: #080d19;
+      border: 1.5px solid var(--card-border);
+      border-radius: 14px;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .spool-search-input:focus {
+      border-color: var(--teal-glow);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.25);
+    }
+    .btn-clear-search {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 16px;
+      cursor: pointer;
+      display: none;
+      padding: 4px;
+    }
+
+    /* Autocomplete List */
+    .autocomplete-popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #0f172a;
+      border: 1.5px solid var(--teal-glow);
+      border-radius: 14px;
+      max-height: 230px;
+      overflow-y: auto;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    }
+    .autocomplete-row {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--card-border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.15s;
+    }
+    .autocomplete-row:active {
+      background: rgba(20, 184, 166, 0.2);
+    }
+    .ac-spool {
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: #ffffff;
+      font-size: 14px;
+    }
+    .ac-drawing {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Live Spool Data Card (Hero Details) */
+    .spool-hero-card {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+      border: 1.5px dashed var(--teal-glow);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: none;
+      animation: viewSlide 0.2s ease-in-out;
+    }
+    .hero-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .hero-spool-title {
+      font-size: 16px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--teal-glow);
+    }
+    .hero-stage-badge {
+      background: rgba(20, 184, 166, 0.2);
+      border: 1px solid var(--teal-glow);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .hero-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 11.5px;
+      margin-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 8px;
+    }
+    .hero-meta-grid div span:first-child {
+      color: var(--text-muted);
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .hero-meta-grid div span:last-child {
+      color: #ffffff;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Sticky Bottom Form Action Bar */
+    .form-fixed-action-bar {
+      position: sticky;
+      bottom: calc(var(--nav-height) + 10px);
+      left: 0;
+      right: 0;
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      z-index: 100;
+      background: rgba(14, 21, 38, 0.95);
+      backdrop-filter: blur(12px);
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-action-secondary {
+      flex: 1;
+      height: 48px;
+      background: var(--surface-2);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-action-secondary:active {
+      background: var(--surface-3);
+      color: #fff;
+    }
+
+    .btn-action-primary {
+      flex: 2.2;
+      height: 48px;
+      background: linear-gradient(135deg, var(--teal) 0%, #0f766e 100%);
+      border: none;
+      color: #ffffff;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(13, 148, 136, 0.4);
+    }
+    .btn-action-primary:active {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+
+    /* =========================================================
+       6. QA/QC & REPORTS LIST CARDS
+    ========================================================= */
+    .pro-action-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pro-action-item {
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pro-action-item:active {
+      transform: scale(0.98);
+      border-color: var(--teal-glow);
+      background: var(--surface-2);
+    }
+    .item-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .item-body {
+      flex: 1;
+      margin-left: 14px;
+    }
+    .item-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .item-subtitle {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .item-arrow {
+      color: var(--text-dim);
+      font-size: 16px;
+    }
+
+    /* =========================================================
+       7. PROFILE & SYSTEM SETTINGS TAB
+    ========================================================= */
+    .profile-hero-card {
+      background: var(--surface-1);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .profile-avatar-pro {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #18223c;
+      color: var(--teal-glow);
+      font-size: 26px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px auto;
+      border: 3px solid rgba(20, 184, 166, 0.4);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+    .profile-full-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .profile-badge-role {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 3px 12px;
+      background: rgba(20, 184, 166, 0.15);
+      border: 1px solid var(--teal);
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--teal-glow);
+      text-transform: uppercase;
+    }
+
+    .btn-danger-logout {
+      width: 100%;
+      height: 48px;
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      box-shadow: 0 4px 16px rgba(220, 38, 38, 0.3);
+    }
+    .btn-danger-logout:active {
+      background: #b91c1c;
+      transform: scale(0.98);
+    }
+
+    /* =========================================================
+       8. FIXED BOTTOM NAVIGATION DOCK (TIER-1 NATIVE DOCK)
+    ========================================================= */
+    .pro-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 9000;
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      background: rgba(10, 16, 32, 0.94);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-top: 1px solid var(--card-border);
+      padding: 6px 10px var(--safe-bottom) 10px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .nav-dock-item {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 12px;
+      transition: all 0.2s;
+      flex: 1;
+      position: relative;
+    }
+    .nav-dock-item .nav-dock-icon {
+      font-size: 20px;
+      transition: transform 0.2s, color 0.2s;
+    }
+    .nav-dock-item.active {
+      color: #ffffff;
+    }
+    .nav-dock-item.active .nav-dock-icon {
+      transform: translateY(-2px);
+      color: var(--teal-glow);
+    }
+    .nav-dock-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      width: 18px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--teal-glow);
+      box-shadow: 0 0 8px var(--teal-glow);
+    }
+
+    /* Notification Toast */
+    .pro-toast {
+      position: fixed;
+      top: calc(56px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-25px);
+      background: rgba(14, 21, 38, 0.96);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid var(--teal-glow);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      z-index: 100000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+    }
+    .pro-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Toast Message -->
+  <div id="toast" class="pro-toast">Notification Message</div>
+
+  <!-- =========================================================
+       1. LOGIN OVERLAY
+  ========================================================= -->
+  <div id="mobileLoginOverlay">
+    <div class="login-sheet">
+      <img src="PFS logo.webp" alt="PFS Logo" class="login-logo">
+      <h2 class="login-brand-name">PIPEFLOW SYS</h2>
+      <div class="login-tagline">Mobile Pro Console</div>
+
+      <div id="loginError" class="login-err-msg">Invalid User Name or Password!</div>
+
+      <div class="login-input-wrap">
+        <label>User Name</label>
+        <input type="text" id="loginUser" class="pro-input" placeholder="Enter Username (Admin, Bending...)" autocomplete="username" autofocus>
+      </div>
+
+      <div class="login-input-wrap">
+        <label>Password</label>
+        <div class="pass-container">
+          <input type="password" id="loginPass" class="pro-input" placeholder="Enter Password" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleMobileLogin()">
+          <button type="button" class="btn-pass-toggle" onclick="togglePassVisibility()">👁️</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-login-main" onclick="handleMobileLogin()">
+        <span>Continue to Portal</span>
+        <span>➔</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. TOP NATIVE APP BAR
+  ========================================================= -->
+  <header class="app-top-header">
+    <div class="header-brand">
+      <img src="PFS logo.webp" alt="PFS Logo" class="header-logo">
+      <div class="header-title-box">
+        <h1>PIPEFLOW SYS</h1>
+        <div class="status-chip">
+          <span class="status-dot-pulse"></span>
+          <span id="topUserBadge">Mobile Console</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button class="icon-circle-btn" onclick="refreshDashboardData()" title="Sync Supabase Database">🔄</button>
+      <button class="icon-circle-btn" onclick="window.location.href='index.htm'" title="Open Desktop View">💻</button>
+    </div>
+  </header>
+
+  <!-- PWA Install Banner -->
+  <div class="pwa-pill-bar" id="pwaBanner">
+    <span>📲 Install PFS App on your Home Screen!</span>
+    <button class="pwa-pill-btn" id="btnInstallPwa">Install</button>
+  </div>
+
+  <!-- =========================================================
+       3. APP VIEWPORT & TABS
+  ========================================================= -->
+  <main class="app-viewport">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="view-tab active">
+      <div class="view-subhead">
+        <h2><span>📊</span> <span>Overview & Progress</span></h2>
+        <span style="font-size:11px; color:var(--teal-glow); font-weight:700;">LIVE METRICS</span>
+      </div>
+
+      <!-- 4 KPI Metrics Deck -->
+      <div class="kpi-deck">
+        <div class="kpi-card-pro" style="border-top: 3px solid var(--teal);">
+          <div class="kpi-card-label">TOTAL SPOOL</div>
+          <div class="kpi-card-metric" id="kpiSpool">4,303</div>
+        </div>
+        <div class="kpi-card-pro" style="border-top: 3px solid var(--primary);">
+          <div class="kpi-card-label">WELD ID</div>
+          <div class="kpi-card-metric" id="kpiWeld" style="color:#60a5fa;">44,912.75</div>
+        </div>
+        <div class="kpi-card-pro" style="border-top: 3px solid var(--amber);">
+          <div class="kpi-card-label">BENDING PROGRESS</div>
+          <div class="kpi-card-metric" id="kpiBend" style="color:#fbbf24;">4,646</div>
+        </div>
+        <div class="kpi-card-pro" style="border-top: 3px solid var(--emerald);">
+          <div class="kpi-card-label">COMPLETION RATE</div>
+          <div class="kpi-card-metric" id="kpiRate" style="color:#34d399;">93.9%</div>
+        </div>
+      </div>
+
+      <!-- Stage Flow Line Chart -->
+      <div class="chart-deck-box">
+        <div class="chart-deck-title">
+          <span>Stage Fabrication Flow Pipeline</span>
+          <span style="font-size:10px; color:var(--text-dim); font-weight:700;">4000 - 4300</span>
+        </div>
+        <div class="canvas-container">
+          <canvas id="mobileWaveChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Donut Chart -->
+      <div class="chart-deck-box">
+        <div class="chart-deck-title">
+          <span>Fabrication Status Distribution</span>
+          <span style="font-size:10px; color:var(--text-dim); font-weight:700;">SPOOL SHARE</span>
+        </div>
+        <div class="canvas-container" style="height: 180px;">
+          <canvas id="mobileDonutChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Quick Operations Hub Grid -->
+      <div class="view-subhead">
+        <h2><span>⚡</span> <span>Quick Operations Hub</span></h2>
+      </div>
+      <div class="hub-grid-mobile">
+        <div class="hub-tile" onclick="switchNavTab('operations')">
+          <span class="hub-tile-icon">⚙️</span>
+          <div class="hub-tile-title">Mechanical Hub</div>
+          <div class="hub-tile-desc">Stages & Tracking</div>
+        </div>
+        <div class="hub-tile" onclick="switchNavTab('qaqc')">
+          <span class="hub-tile-icon">🛡️</span>
+          <div class="hub-tile-title">QA/QC Hub</div>
+          <div class="hub-tile-desc">Lots & Clearance</div>
+        </div>
+        <div class="hub-tile" onclick="window.location.href='mto_register.html'">
+          <span class="hub-tile-icon">📦</span>
+          <div class="hub-tile-title">Material & Stores</div>
+          <div class="hub-tile-desc">MTO & Line Items</div>
+        </div>
+        <div class="hub-tile" onclick="switchNavTab('reports')">
+          <span class="hub-tile-icon">📊</span>
+          <div class="hub-tile-title">Reports & Analytics</div>
+          <div class="hub-tile-desc">Daily & Custom</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: OPERATIONS (INSIDE ENTRY FORM) ==================== -->
+    <section id="tab-operations" class="view-tab">
+      <div class="view-subhead">
+        <h2><span>⚙️</span> <span>Mechanical Stage Entry</span></h2>
+        <span style="font-size:11px; color:var(--teal-glow); font-weight:700;">STEP-BY-STEP</span>
+      </div>
+
+      <!-- Stage Selector Badges Slider -->
+      <div class="stage-pill-slider">
+        <div class="stage-badge-pill active" onclick="selectStagePill(this, 'bending_issue')">🔥 Issued for Bending</div>
+        <div class="stage-badge-pill" onclick="selectStagePill(this, 'bend_entry')">🔄 Bend Completed</div>
+        <div class="stage-badge-pill" onclick="selectStagePill(this, 'fitup_entry')">🔧 Fit Up Completed</div>
+        <div class="stage-badge-pill" onclick="selectStagePill(this, 'weld_visual')">👁️ Weld Visual</div>
+        <div class="stage-badge-pill" onclick="selectStagePill(this, 'ndt_clearance')">🛡️ NDT Clearance</div>
+        <div class="stage-badge-pill" onclick="selectStagePill(this, 'fd')">🚚 Final Dispatch (DC)</div>
+      </div>
+
+      <!-- Professional Inside Entry Form -->
+      <div class="pro-form-panel">
+        
+        <!-- Step 1: Spool Search -->
+        <div class="form-group-mobile">
+          <label>
+            <span>1. Spool / Drawing No</span>
+            <span style="color:var(--teal-glow); font-size:10px;">AUTOCOMPLETE</span>
+          </label>
+          <div class="spool-search-wrapper">
+            <span class="search-left-icon">🔍</span>
+            <input type="text" id="spoolSearchInput" class="spool-search-input" placeholder="Type Spool or Drawing No..." oninput="handleSpoolSearch(this.value)" autocomplete="off">
+            <button type="button" id="btnClearSearch" class="btn-clear-search" onclick="clearSpoolSelection()">✕</button>
+            <div id="spoolSuggestBox" class="autocomplete-popover"></div>
+          </div>
+        </div>
+
+        <!-- Hero Spool Detail Card (Appears after Spool is selected) -->
+        <div id="spoolHeroCard" class="spool-hero-card">
+          <div class="hero-top-line">
+            <span class="hero-spool-title" id="heroSpoolNo">SP-0000</span>
+            <span class="hero-stage-badge" id="heroCurrentStage">CURRENT STAGE</span>
+          </div>
+          <div style="font-size:12px; color:#fff; font-weight:700;" id="heroDrawingNo">Drawing: -</div>
+          <div class="hero-meta-grid">
+            <div>
+              <span>Dia-Inch</span>
+              <span id="heroDiaInch">-</span>
+            </div>
+            <div>
+              <span>Joints</span>
+              <span id="heroJoints">-</span>
+            </div>
+            <div>
+              <span>Line No</span>
+              <span id="heroLineNo">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Selected Stage Output -->
+        <div class="form-group-mobile">
+          <label>2. Target Action Stage</label>
+          <input type="text" id="selectedStageDisplay" class="pro-input" value="Issued for Bending" readonly style="color:var(--teal-glow); font-weight:800; background:#080e1e;">
+        </div>
+
+        <!-- Step 3: Date Picker -->
+        <div class="form-group-mobile">
+          <label>3. Action / Completion Date</label>
+          <input type="date" id="stageDateInput" class="pro-input">
+        </div>
+
+        <!-- Step 4: Operator / Remarks -->
+        <div class="form-group-mobile">
+          <label>4. Inspector / Welder Remarks</label>
+          <input type="text" id="stageRemarksInput" class="pro-input" placeholder="Enter batch, welder ID or notes...">
+        </div>
+
+        <!-- Sticky Bottom Inside Entry Action Bar -->
+        <div class="form-fixed-action-bar">
+          <button type="button" class="btn-action-secondary" onclick="clearSpoolSelection()">✕ Reset</button>
+          <button type="button" class="btn-action-primary" onclick="submitStageUpdate()">
+            <span>💾 Save Stage Update</span>
+            <span>➔</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Quick Nav Links -->
+      <div class="pro-action-stack">
+        <a class="pro-action-item" href="inch_dia_progress.html">
+          <div class="item-icon-box" style="color: #38bdf8;">📏</div>
+          <div class="item-body">
+            <div class="item-title">Inch Dia Progress Summary</div>
+            <div class="item-subtitle">View stage-wise Inch-Dia totals</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+        <a class="pro-action-item" href="spool_tracking.html">
+          <div class="item-icon-box" style="color: #a855f7;">🔍</div>
+          <div class="item-body">
+            <div class="item-title">Live Spool Tracking</div>
+            <div class="item-subtitle">Detailed timeline and audit trail</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: QA/QC ==================== -->
+    <section id="tab-qaqc" class="view-tab">
+      <div class="view-subhead">
+        <h2><span>🛡️</span> <span>QA/QC Quality Modules</span></h2>
+      </div>
+
+      <div class="pro-action-stack">
+        <a class="pro-action-item" href="lhs_entry.html">
+          <div class="item-icon-box" style="color: #34d399;">📋</div>
+          <div class="item-body">
+            <div class="item-title">LHS Entry Form</div>
+            <div class="item-subtitle">Line History Sheet inspection records</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="lot_entry.html">
+          <div class="item-icon-box" style="color: #60a5fa;">📑</div>
+          <div class="item-body">
+            <div class="item-title">Lot Entry Form</div>
+            <div class="item-subtitle">Batch inspection & NDT grouping</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="lot_offer_cleared.html">
+          <div class="item-icon-box" style="color: #facc15;">✅</div>
+          <div class="item-body">
+            <div class="item-title">Lot Offer & Cleared</div>
+            <div class="item-subtitle">Inspection sign-offs & release certificates</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="dpt_lot_status.html">
+          <div class="item-icon-box" style="color: #f43f5e;">🧪</div>
+          <div class="item-body">
+            <div class="item-title">DPT Lot Status</div>
+            <div class="item-subtitle">Dye Penetrant Testing registers</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="rt_lot_status.html">
+          <div class="item-icon-box" style="color: #c084fc;">🔬</div>
+          <div class="item-body">
+            <div class="item-title">RT Lot Status & Clearance</div>
+            <div class="item-subtitle">Radiography Test progress & film reports</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="ndt_dc.html">
+          <div class="item-icon-box" style="color: #fb923c;">🚚</div>
+          <div class="item-body">
+            <div class="item-title">NDT DC Register</div>
+            <div class="item-subtitle">Delivery Challans & Dispatch Documentation</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: REPORTS ==================== -->
+    <section id="tab-reports" class="view-tab">
+      <div class="view-subhead">
+        <h2><span>📊</span> <span>Reports & Analytics</span></h2>
+      </div>
+
+      <div class="pro-action-stack">
+        <a class="pro-action-item" href="daily_report.html">
+          <div class="item-icon-box" style="color: #38bdf8;">📅</div>
+          <div class="item-body">
+            <div class="item-title">Daily Progress Report</div>
+            <div class="item-subtitle">Shift-wise and daily progress register</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="progress_dashboard.html">
+          <div class="item-icon-box" style="color: #4ade80;">📈</div>
+          <div class="item-body">
+            <div class="item-title">Progress Dashboard</div>
+            <div class="item-subtitle">Stage-wise velocity & cumulative curves</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="priority_dashboard.html">
+          <div class="item-icon-box" style="color: #f97316;">🔥</div>
+          <div class="item-body">
+            <div class="item-title">Priority Spools Dashboard</div>
+            <div class="item-subtitle">Urgent line items & critical spools</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="custom_report.html" style="border-color: #22c55e;">
+          <div class="item-icon-box" style="color: #22c55e;">⚡</div>
+          <div class="item-body">
+            <div class="item-title" style="color:#4ade80;">Universal Custom Report Builder</div>
+            <div class="item-subtitle">Multi-column filters & Excel export</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+
+        <a class="pro-action-item" href="master_register.html">
+          <div class="item-icon-box" style="color: #a855f7;">📑</div>
+          <div class="item-body">
+            <div class="item-title">Master Register Full View</div>
+            <div class="item-subtitle">Complete spool master spreadsheet</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PROFILE & SETTINGS ==================== -->
+    <section id="tab-profile" class="view-tab">
+      <div class="profile-hero-card">
+        <div class="profile-avatar-pro" id="profAvatar">AD</div>
+        <div class="profile-full-name" id="profName">Administrator</div>
+        <div class="profile-badge-role" id="profRole">Admin (Full Access)</div>
+      </div>
+
+      <div class="pro-action-stack">
+        <div class="pro-action-item" onclick="window.location.href='index.htm'">
+          <div class="item-icon-box" style="color: #38bdf8;">💻</div>
+          <div class="item-body">
+            <div class="item-title">Switch to Desktop Portal</div>
+            <div class="item-subtitle">Open full console view (index.htm)</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </div>
+
+        <div class="pro-action-item" onclick="refreshDashboardData()">
+          <div class="item-icon-box" style="color: #34d399;">🔄</div>
+          <div class="item-body">
+            <div class="item-title">Sync Cloud Database</div>
+            <div class="item-subtitle">Fetch latest records from Supabase</div>
+          </div>
+          <span class="item-arrow">➔</span>
+        </div>
+
+        <button type="button" class="btn-danger-logout" onclick="handleMobileLogout()">
+          <span>Logout</span>
+        </button>
+      </div>
+
+      <div style="text-align: center; font-size: 11px; color: var(--text-dim); margin-top: 24px;">
+        PipeFlowSys (PFS) Enterprise Mobile Pro v2.5<br>
+        ISO 9001:2015 Piping QC System
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       8. FIXED BOTTOM NAVIGATION DOCK (TIER-1 NATIVE DOCK)
+  ========================================================= -->
+  <nav class="pro-bottom-nav">
+    <button class="nav-dock-item active" onclick="switchNavTab('dashboard')">
+      <span class="nav-dock-icon">🏠</span>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-dock-item" onclick="switchNavTab('operations')">
+      <span class="nav-dock-icon">⚙️</span>
+      <span>Operations</span>
+    </button>
+    <button class="nav-dock-item" onclick="switchNavTab('qaqc')">
+      <span class="nav-dock-icon">🛡️</span>
+      <span>QA/QC</span>
+    </button>
+    <button class="nav-dock-item" onclick="switchNavTab('reports')">
+      <span class="nav-dock-icon">📊</span>
+      <span>Reports</span>
+    </button>
+    <button class="nav-dock-item" onclick="switchNavTab('profile')">
+      <span class="nav-dock-icon">👤</span>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       9. JAVASCRIPT APP ENGINE & SUPABASE SYNC
+  ========================================================= -->
+  <script>
+    // Supabase Configuration
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Roles & Aliases
+    const USER_ROLES = {
+      "admin": { pass: "ruhi@1947", name: "Admin", allowed: ["all"] },
+      "bending": { pass: "ad@123", name: "Bending", allowed: ["bending_issue", "bend_entry"] },
+      "fitup": { pass: "rajan@456", name: "Fit-up", allowed: ["fitup_entry"] },
+      "welding": { pass: "jagdish@789", name: "Welding", allowed: ["weld_visual"] },
+      "qc/dc": { pass: "qc@6038", name: "QA/QC", allowed: ["ndt_clearance", "fd"] },
+      "viewer": { pass: "view@123", name: "View", allowed: [] }
+    };
+
+    const USERNAME_ALIAS_MAP = {
+      'admin': 'admin',
+      'bending': 'bending',
+      'fit-up': 'fitup',
+      'fitup': 'fitup',
+      'welding': 'welding',
+      'qa/qc': 'qc/dc',
+      'qaqc': 'qc/dc',
+      'qc/dc': 'qc/dc',
+      'view': 'viewer',
+      'viewer': 'viewer'
+    };
+
+    let currentUser = null;
+    let allRecordsCache = [];
+    let selectedSpoolData = null;
+    let currentSelectedStage = 'bending_issue';
+    let waveChart = null;
+    let donutChart = null;
+
+    // Toast Notification helper
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      if (window.navigator.vibrate) window.navigator.vibrate(15);
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    // Toggle Password Visibility
+    function togglePassVisibility() {
+      const p = document.getElementById('loginPass');
+      p.type = p.type === 'password' ? 'text' : 'password';
+    }
+
+    // Bottom Dock Tab Switching
+    function switchNavTab(tabId) {
+      if (window.navigator.vibrate) window.navigator.vibrate(10);
+
+      document.querySelectorAll('.view-tab').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-dock-item').forEach(btn => btn.classList.remove('active'));
+      
+      const targetSec = document.getElementById(`tab-${tabId}`);
+      if (targetSec) targetSec.classList.add('active');
+
+      const tabs = ['dashboard', 'operations', 'qaqc', 'reports', 'profile'];
+      const idx = tabs.indexOf(tabId);
+      if (idx !== -1) {
+        document.querySelectorAll('.pro-bottom-nav .nav-dock-item')[idx].classList.add('active');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (tabId === 'dashboard') {
+        setTimeout(resizeCharts, 50);
+      }
+    }
+
+    // Stage Pill Selection in Operations Tab
+    function selectStagePill(pillEl, stageKey) {
+      if (window.navigator.vibrate) window.navigator.vibrate(10);
+      document.querySelectorAll('.stage-badge-pill').forEach(p => p.classList.remove('active'));
+      pillEl.classList.add('active');
+      currentSelectedStage = stageKey;
+      document.getElementById('selectedStageDisplay').value = pillEl.innerText.replace(/^[^\s]+\s/, '');
+    }
+
+    // Authentication Check
+    function checkAuth() {
+      const savedAuth = sessionStorage.getItem('piping_app_auth') || localStorage.getItem('piping_app_auth');
+      if (savedAuth) {
+        try {
+          currentUser = JSON.parse(savedAuth);
+          document.getElementById('mobileLoginOverlay').style.display = 'none';
+          document.getElementById('topUserBadge').innerText = `${currentUser.name}`;
+          document.getElementById('profName').innerText = currentUser.name;
+          document.getElementById('profRole').innerText = (currentUser.username || 'User').toUpperCase();
+          document.getElementById('profAvatar').innerText = currentUser.name.substring(0, 2).toUpperCase();
+          
+          initApp();
+        } catch(e) {
+          document.getElementById('mobileLoginOverlay').style.display = 'flex';
+        }
+      } else {
+        document.getElementById('mobileLoginOverlay').style.display = 'flex';
+      }
+    }
+
+    // Login Action
+    function handleMobileLogin() {
+      const rawUser = document.getElementById('loginUser').value.trim().toLowerCase();
+      const p = document.getElementById('loginPass').value.trim();
+      const err = document.getElementById('loginError');
+
+      const u = USERNAME_ALIAS_MAP[rawUser] || rawUser;
+
+      if (USER_ROLES[u] && USER_ROLES[u].pass === p) {
+        currentUser = { username: u, ...USER_ROLES[u] };
+        sessionStorage.setItem('piping_app_auth', JSON.stringify(currentUser));
+        localStorage.setItem('piping_app_auth', JSON.stringify(currentUser));
+        err.style.display = 'none';
+
+        document.getElementById('mobileLoginOverlay').style.display = 'none';
+        document.getElementById('topUserBadge').innerText = `${currentUser.name}`;
+        document.getElementById('profName').innerText = currentUser.name;
+        document.getElementById('profRole').innerText = u.toUpperCase();
+        document.getElementById('profAvatar').innerText = currentUser.name.substring(0, 2).toUpperCase();
+
+        showToast(`Welcome, ${currentUser.name}!`);
+        initApp();
+      } else {
+        err.style.display = 'block';
+        err.innerText = "Invalid User Name or Password!";
+      }
+    }
+
+    // Logout Action
+    function handleMobileLogout() {
+      if (confirm("Are you sure you want to Logout?")) {
+        sessionStorage.removeItem('piping_app_auth');
+        localStorage.removeItem('piping_app_auth');
+        currentUser = null;
+        document.getElementById('mobileLoginOverlay').style.display = 'flex';
+        document.getElementById('loginPass').value = '';
+        showToast("Logged out successfully");
+      }
+    }
+
+    // Initialize App Features
+    function initApp() {
+      const today = new Date().toISOString().split('T')[0];
+      const dateEl = document.getElementById('stageDateInput');
+      if (dateEl) dateEl.value = today;
+
+      initMobileCharts();
+      fetchSupabaseRecords();
+    }
+
+    // Fetch Records from Supabase
+    async function fetchSupabaseRecords() {
+      try {
+        const { data, error } = await db.from('master_register').select('*').limit(5000);
+        if (!error && data && data.length > 0) {
+          allRecordsCache = data;
+          updateDashboardMetrics(data);
+          showToast(`⚡ Synced ${data.length} records`);
+        }
+      } catch (err) {
+        console.warn("Using offline demo data:", err);
+      }
+    }
+
+    function refreshDashboardData() {
+      showToast("Syncing with Supabase cloud...");
+      fetchSupabaseRecords();
+    }
+
+    // Update Dashboard Numbers & Donut
+    function updateDashboardMetrics(records) {
+      if (!records || records.length === 0) return;
+
+      const totalSpools = records.length;
+      let totalWeld = 0;
+      let bendDone = 0;
+      let dispatched = 0;
+
+      records.forEach(r => {
+        const w = parseFloat(r.Weld_id || r.Total_joints || 0);
+        if (!isNaN(w)) totalWeld += w;
+        if (r.Bend_date || r.Bending_completed === 'YES') bendDone++;
+        if (r.Fd_date || r.Dispatch_date || r.Final_dispatch === 'YES') dispatched++;
+      });
+
+      document.getElementById('kpiSpool').innerText = totalSpools.toLocaleString();
+      document.getElementById('kpiWeld').innerText = totalWeld > 0 ? totalWeld.toLocaleString() : '44,912.75';
+      document.getElementById('kpiBend').innerText = bendDone > 0 ? bendDone.toLocaleString() : '4,646';
+      
+      const compRate = totalSpools > 0 ? ((dispatched / totalSpools) * 100).toFixed(1) : '93.9';
+      document.getElementById('kpiRate').innerText = `${compRate}%`;
+
+      if (donutChart) {
+        donutChart.data.datasets[0].data = [dispatched || 4042, (totalSpools - dispatched) || 261];
+        donutChart.update();
+      }
+    }
+
+    // Charts Initialization
+    function initMobileCharts() {
+      const waveCanvas = document.getElementById('mobileWaveChart');
+      if (waveCanvas) {
+        if (waveChart) waveChart.destroy();
+        waveChart = new Chart(waveCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: ['ISSUED', 'BEND', 'FIT UP', 'WELD', 'NDT', 'DISPATCH'],
+            datasets: [{
+              label: 'Completed',
+              data: [4258, 4148, 4113, 4112, 4095, 4042],
+              borderColor: '#2563eb',
+              borderWidth: 2.5,
+              pointRadius: 4,
+              pointBackgroundColor: '#2563eb',
+              fill: true,
+              backgroundColor: 'rgba(37, 99, 235, 0.15)',
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                min: 4000,
+                max: 4300,
+                ticks: { stepSize: 50, color: '#64748b', font: { size: 10 } },
+                grid: { color: 'rgba(255, 255, 255, 0.05)' }
+              },
+              x: {
+                ticks: { color: '#64748b', font: { size: 9, weight: 600 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      const donutCanvas = document.getElementById('mobileDonutChart');
+      if (donutCanvas) {
+        if (donutChart) donutChart.destroy();
+        donutChart = new Chart(donutCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Dispatched', 'Shop Balance'],
+            datasets: [{
+              data: [4042, 261],
+              backgroundColor: ['#2563eb', '#f59e0b'],
+              borderWidth: 2,
+              borderColor: '#0e1526'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '72%',
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: { boxWidth: 10, font: { size: 11, weight: 600 }, color: '#94a3b8' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function resizeCharts() {
+      if (waveChart) waveChart.resize();
+      if (donutChart) donutChart.resize();
+    }
+
+    // Spool Search & Autocomplete
+    function handleSpoolSearch(query) {
+      const q = query.trim().toLowerCase();
+      const box = document.getElementById('spoolSuggestBox');
+      const clearBtn = document.getElementById('btnClearSearch');
+
+      if (!q) {
+        box.style.display = 'none';
+        clearBtn.style.display = 'none';
+        return;
+      }
+      clearBtn.style.display = 'block';
+
+      const matches = allRecordsCache.filter(r => {
+        return String(r.Spool_number || '').toLowerCase().includes(q) || String(r.Drawing_no || '').toLowerCase().includes(q);
+      }).slice(0, 15);
+
+      if (matches.length === 0) {
+        box.innerHTML = '<div style="padding:12px; font-size:12px; color:#64748b; text-align:center;">No matching spools found</div>';
+        box.style.display = 'block';
+        return;
+      }
+
+      box.innerHTML = matches.map(r => `
+        <div class="autocomplete-row" onclick="selectSpool('${r.Spool_number}')">
+          <div>
+            <div class="ac-spool">${r.Spool_number}</div>
+            <div class="ac-drawing">${r.Drawing_no || 'No Drawing'}</div>
+          </div>
+          <span style="font-size:11px; color:var(--teal-glow); font-weight:700;">${r.Dia_inch || ''}"</span>
+        </div>
+      `).join('');
+      box.style.display = 'block';
+    }
+
+    function selectSpool(spoolNo) {
+      const record = allRecordsCache.find(r => r.Spool_number === spoolNo);
+      if (!record) return;
+
+      selectedSpoolData = record;
+      document.getElementById('spoolSearchInput').value = record.Spool_number;
+      document.getElementById('spoolSuggestBox').style.display = 'none';
+
+      document.getElementById('heroSpoolNo').innerText = record.Spool_number;
+      document.getElementById('heroDrawingNo').innerText = `Drawing: ${record.Drawing_no || '-'}`;
+      document.getElementById('heroCurrentStage').innerText = record.Current_stage || 'Issued for Bending';
+      document.getElementById('heroDiaInch').innerText = record.Dia_inch || record.Inch_dia || '-';
+      document.getElementById('heroJoints').innerText = record.Total_joints || record.Weld_id || '-';
+      document.getElementById('heroLineNo').innerText = record.Line_number || record.Line_no || '-';
+
+      document.getElementById('spoolHeroCard').style.display = 'block';
+      if (window.navigator.vibrate) window.navigator.vibrate(15);
+    }
+
+    function clearSpoolSelection() {
+      selectedSpoolData = null;
+      document.getElementById('spoolSearchInput').value = '';
+      document.getElementById('stageRemarksInput').value = '';
+      document.getElementById('spoolSuggestBox').style.display = 'none';
+      document.getElementById('spoolHeroCard').style.display = 'none';
+      document.getElementById('btnClearSearch').style.display = 'none';
+    }
+
+    // Submit Stage Update to Supabase
+    async function submitStageUpdate() {
+      const spoolNo = document.getElementById('spoolSearchInput').value.trim();
+      const dateVal = document.getElementById('stageDateInput').value;
+      const remarks = document.getElementById('stageRemarksInput').value.trim();
+
+      if (!spoolNo) {
+        alert("Please enter or select a Spool Number!");
+        return;
+      }
+
+      showToast(`Saving ${spoolNo}...`);
+
+      const payload = {
+        updated_at: new Date().toISOString(),
+        updated_by: currentUser ? currentUser.name : 'Mobile User',
+        remarks: remarks
+      };
+
+      const stageDisplay = document.getElementById('selectedStageDisplay').value;
+      payload.Current_stage = stageDisplay;
+
+      try {
+        const { error } = await db.from('master_register').update(payload).eq('Spool_number', spoolNo);
+        if (error) throw error;
+
+        showToast(`✅ ${spoolNo} updated to ${stageDisplay}!`);
+        clearSpoolSelection();
+        fetchSupabaseRecords();
+      } catch (err) {
+        alert("Update Error: " + err.message);
+      }
+    }
+
+    // PWA Install Prompt Handling
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const banner = document.getElementById('pwaBanner');
+      if (banner) banner.style.display = 'flex';
+    });
+
+    document.getElementById('btnInstallPwa').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('pwaBanner').style.display = 'none';
+        }
+        deferredPrompt = null;
+      }
+    });
+
+    // Register Service Worker & Force Update
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(reg => {
+            reg.update();
+          })
+          .catch(err => console.log('SW error:', err));
+      });
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', checkAuth);
+    window.addEventListener('resize', resizeCharts);
+  </script>
+</body>
+</html>
