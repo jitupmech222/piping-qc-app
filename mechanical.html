@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mechanical Workflows | Piping Console</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --sidebar-bg: #0b1329;
+      --sidebar-active: #0d9488;
+      --bg: #f8fafc;             /* 🟢 White / Clean Light Background */
+      --card-bg: #ffffff;        /* 🟢 Pure White Card Surface */
+      --card-inner: #f1f5f9;
+      --border: #e2e8f0;         /* 🟢 Soft Light Border */
+      --border-focus: #0284c7;
+      --text-main: #0f172a;      /* 🟢 Dark Slate Text */
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --teal: #0d9488;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 250px;
+      background: var(--sidebar-bg);
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      z-index: 100;
+      overflow-y: auto;
+      transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .sidebar.collapsed {
+      margin-left: -250px;
+      transform: translateX(-100%);
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 18px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo-img {
+      height: 40px;
+      width: auto;
+      max-width: 48px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-name { font-size: 14px; font-weight: 800; color: #ffffff; letter-spacing: 0.5px; }
+
+    .btn-toggle-in {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 3px;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+    .nav-item.active { 
+      background: #0284c7; 
+      color: #ffffff; 
+      font-weight: 700; 
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35); 
+    }
+
+    .user-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .user-profile { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: #1e293b; color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; border: 1px solid #334155; }
+    .user-details { font-size: 12px; color: #ffffff; font-weight: 600; }
+    .user-details span { display: block; font-size: 10px; color: #64748b; font-weight: normal; }
+    
+    .btn-big-logout {
+      width: 100%;
+      padding: 10px 14px;
+      background: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Strict 90 Degree Square Corners for all buttons, tables, inputs & cards */
+    button, input, select, textarea, table, th, td,
+    .card, .workflow-card, .search-input-pill, .search-dropdown-menu,
+    .tracker-modal-card, .timeline-card, .stage-badge-tag,
+    .btn-toggle-in, .btn-toggle-out, .btn-big-logout,
+    .btn-hero-action, .btn-save-action, .btn-add-queue {
+      border-radius: 0px !important;
+    }
+
+    /* MAIN WORKSPACE (WHITE THEME) */
+    .main-workspace {
+      flex: 1;
+      padding: 12px 18px 10px 18px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg);
+      transition: all 0.3s;
+    }
+
+    .btn-toggle-out {
+      display: none;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+      border-radius: 0px !important;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-right: 12px;
+    }
+
+    .workspace-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .workspace-top-left {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .workspace-top-center {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .top-stage-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0284c7;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .workspace-top-right {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .global-search-wrapper { position: relative; }
+    .search-input-pill {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+      border-radius: 0px !important;
+      padding: 8px 14px;
+      width: 310px;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-input-pill::placeholder { color: #94a3b8; }
+    .search-input-pill:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+      width: 340px;
+    }
+
+    .search-dropdown-menu {
+      position: absolute;
+      top: 105%;
+      left: 0;
+      width: 380px;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1.5px solid #0284c7;
+      border-radius: 0px !important;
+      z-index: 500;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+      display: none;
+    }
+
+    .search-dropdown-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .search-dropdown-item:hover { background: #f0fdfa; color: #0284c7; }
+
+    /* WORKFLOW HUB BUTTONS */
+    .section-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .section-header-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.3px;
+    }
+
+    .btn-hero-action {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 0px !important;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-hero-action:hover { opacity: 0.9; }
+
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      width: 100%;
+    }
+
+    /* WHITE WORKFLOW CARDS */
+    .workflow-card {
+      display: flex;
+      align-items: center;
+      background-color: #ffffff;
+      padding: 18px 24px;
+      border-radius: 0px !important;
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .workflow-card:hover {
+      background-color: #f8fafc;
+      border-color: #0284c7;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12);
+    }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.4px;
+    }
+
+    /* Left accent borders */
+    .stage-01 { border-left-color: #10b981; }
+    .stage-02 { border-left-color: #0284c7; }
+    .stage-03 { border-left-color: #f59e0b; }
+    .stage-04 { border-left-color: #a855f7; }
+    .stage-05 { border-left-color: #06b6d4; }
+    .stage-06 { border-left-color: #22c55e; }
+    .stage-report { border-left-color: #0284c7; }
+    .stage-tracker { border-left-color: #fb923c; }
+
+    /* CARD STYLING FOR STAGE CONSOLE (WHITE THEME) */
+    .card {
+      background: #ffffff;
+      padding: 14px 18px;
+      border-radius: 0px !important;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+      margin-top: 10px;
+    }
+
+    label { font-size: 12.5px; font-weight: 700; color: #334155; margin-top: 10px; display: block; }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      margin-top: 4px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0px !important;
+      font-size: 13px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+    }
+
+    /* ONE-LINE STAGE ENTRY CONTROLS */
+    .stage-entry-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+    .entry-field-spool {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+    }
+    .entry-field-custom {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .custom-field-item {
+      display: flex;
+      flex-direction: column;
+      min-width: 210px;
+    }
+    .entry-field-action {
+      flex-shrink: 0;
+    }
+    .stage-entry-bar label {
+      margin-top: 0;
+      margin-bottom: 4px;
+      white-space: nowrap;
+    }
+    .stage-entry-bar input {
+      margin-top: 0;
+      height: 38px;
+      padding: 7px 12px;
+    }
+
+    .btn-save-action {
+      background: #15803d;
+      color: white;
+      border: none;
+      border-radius: 0px !important;
+      height: 38px;
+      padding: 0 18px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .btn-save-action:hover { background: #166534; }
+    .btn-save-action svg { flex-shrink: 0; }
+
+    .btn-add-queue {
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 0px !important;
+      padding: 10px;
+      font-size: 13.5px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+    }
+    .btn-add-queue:hover { background: #0369a1; }
+
+    /* WHITE TABLES WITH NAVY HEADER */
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; text-align: left; border-radius: 0px !important; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 12px; white-space: nowrap; color: #0f172a; border-radius: 0px !important; }
+    th { background: #17365d; color: #ffffff; font-weight: 700; text-align: center; }
+    .balance-table-wrap th { position: sticky; top: 0; z-index: 10; }
+    .stage-balance-card {
+      margin-top: 10px !important;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 240px;
+    }
+    .balance-table-wrap {
+      overflow: auto;
+      margin-top: 8px;
+      flex: 1;
+      min-height: 180px;
+      border: 1px solid #cbd5e1;
+      border-radius: 0px;
+    }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+    tr:hover td { background-color: #f1f5f9; }
+    td { text-align: center; }
+
+    /* SPOOL TRACKER MODAL */
+    #spoolTrackerModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(5px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .tracker-modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 680px;
+      border-radius: 0px !important;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      border: 1px solid #e2e8f0;
+      max-height: 90vh;
+      overflow-y: auto;
+      color: #0f172a;
+    }
+    .tracker-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .timeline-container { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .timeline-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 0px !important;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .timeline-card.status-completed { background: #f0fdf4; border-color: #86efac; }
+    .timeline-card.status-hold { background: #fff7ed; border-color: #fdba74; }
+    .stage-badge-tag { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 0px !important; }
+    .tag-completed { background: #15803d; color: #ffffff; }
+    .tag-hold { background: #c2410c; color: #ffffff; }
+
+    @media (max-width: 900px) {
+      .workflow-grid { grid-template-columns: 1fr; }
+      .workspace-top { flex-wrap: wrap; }
+      .stage-entry-bar { flex-wrap: wrap; }
+      .entry-field-custom { width: 100%; flex-wrap: wrap; }
+      .custom-field-item { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="appSidebar">
+    <div>
+      <div class="brand-area">
+        <div class="brand-left">
+          <img src="PFS logo.webp" alt="PFS Logo" class="brand-logo-img">
+          <div><div class="brand-name">PIPING FABRICATION</div></div>
+        </div>
+        <button class="btn-toggle-in" title="Close Sidebar" onclick="toggleSidebar(false)">«</button>
+      </div>
+
+      <a class="nav-item" href="index.htm"><span>📊</span> <span>Dashboard Overview</span></a>
+      <a class="nav-item active" href="mechanical.html"><span>⚙️</span> <span>Mechanical</span></a>
+      <a class="nav-item" id="navQaqcLink" style="display:none;" href="index.htm?tab=qaqc"><span>🛡️</span> <span>QA/QC Module</span></a>
+      <a class="nav-item" href="index.htm?tab=matHub"><span>📦</span> <span>Material</span></a>
+      <a class="nav-item" href="index.htm?tab=reportHub"><span>📈</span> <span>Report</span></a>
+      <a class="nav-item" href="index.htm?tab=dataHub"><span>💾</span> <span>Data</span></a>
+    </div>
+
+    <div class="user-footer">
+      <div class="user-profile">
+        <div class="avatar" id="userAvatarChar">AD</div>
+        <div class="user-details">
+          <span id="sideUserName" style="color:#ffffff; font-weight:bold; font-size:12.5px;">System Admin</span>
+          <span id="sideUserRole" style="font-size:10.5px; color:#64748b;">admin@piping.org</span>
+        </div>
+      </div>
+      <button type="button" class="btn-big-logout" onclick="userLogout()">🚪 LOG OUT</button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main-workspace" id="mainWorkspace">
+
+    <!-- Top Action Bar -->
+    <div class="workspace-top">
+      <div class="workspace-top-left">
+        <button class="btn-toggle-out" id="btnSidebarOpen" title="Open Sidebar" onclick="toggleSidebar(true)">»</button>
+        <div class="global-search-wrapper">
+          <input type="text" id="globalSpoolSearchInput" class="search-input-pill" placeholder="🔍 Search across operations..." oninput="handleGlobalSpoolSearch(this.value)" autocomplete="off">
+          <div id="globalSpoolDropdown" class="search-dropdown-menu"></div>
+        </div>
+      </div>
+
+      <div class="workspace-top-center">
+        <h3 id="stageTitle" class="top-stage-title">ISSUED FOR BENDING ENTRY</h3>
+      </div>
+
+      <div class="workspace-top-right">
+        <button id="topBackDashboardBtn" class="btn-hero-action" style="display:none; padding:7px 14px; align-items:center; gap:8px;" onclick="window.location.href='index.htm'">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back to Dashboard</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 1. MECHANICAL HUB -->
+    <div id="mechHub">
+      <div class="section-header-row">
+        <h3 class="section-header-title">Mechanical Workflows</h3>
+        <button class="btn-hero-action" onclick="window.location.href='index.htm'">⬅️ Back</button>
+      </div>
+
+      <div class="workflow-grid">
+        <div class="workflow-card stage-01" id="btn_bending_issue" onclick="openStage('bending_issue')">
+          <span class="step-title">ISSUED FOR BENDING</span>
+        </div>
+
+        <div class="workflow-card stage-02" id="btn_bend_entry" onclick="openStage('bend_entry')">
+          <span class="step-title">BEND COMPLETED</span>
+        </div>
+
+        <div class="workflow-card stage-03" id="btn_fitup_entry" onclick="openStage('fitup_entry')">
+          <span class="step-title">FIT UP COMPLETED</span>
+        </div>
+
+        <div class="workflow-card stage-04" id="btn_weld_visual" onclick="openStage('weld_visual')">
+          <span class="step-title">WELD VISUAL COMPLETED</span>
+        </div>
+
+        <div class="workflow-card stage-05" id="btn_ndt_clearance" onclick="openStage('ndt_clearance')">
+          <span class="step-title">NDT CLEARANCE</span>
+        </div>
+
+        <div class="workflow-card stage-06" id="btn_fd" onclick="openStage('fd')">
+          <span class="step-title">FINAL DISPATCH & DC NO</span>
+        </div>
+
+        <div class="workflow-card stage-report" onclick="window.location.href='custom_report.html?type=mech'">
+          <span class="step-title">MECHANICAL CUSTOM REPORT</span>
+        </div>
+
+        <div class="workflow-card stage-tracker" onclick="window.location.href='spool_tracking.html'">
+          <span class="step-title">SPOOL TRACKER</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. STAGE OPERATION SCREEN -->
+    <div id="stageContainer" style="display: none;">
+      <div class="card" style="margin-top:0;">
+        <!-- ONE-LINE CONTROLS: SPOOL UNIQUE NUMBER + BENDING ISSUE DATE + SAVE BUTTON -->
+        <div class="stage-entry-bar">
+          <div class="entry-field-spool">
+            <label id="spoolSearchLabel">Spool Unique Number:</label>
+            <div style="position:relative;">
+              <input type="text" id="spoolSearch" placeholder="Type spool no..." oninput="handleSearchInput()" autocomplete="off">
+              <div id="searchDropdown" style="position:absolute; top:100%; left:0; right:0; background:#ffffff; border:1.5px solid #0284c7; border-radius:0px; max-height:220px; overflow-y:auto; z-index:100; display:none; box-shadow:0 8px 24px rgba(0,0,0,0.12);"></div>
+            </div>
+          </div>
+
+          <div id="customInputsArea" class="entry-field-custom"></div>
+
+          <div class="entry-field-action">
+            <button type="button" class="btn-save-action" id="btnSaveAction" onclick="submitCurrentStage()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              <span id="btnSaveLabel">SAVE BENDING ENTRY</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="itemEditForm" style="display:none; background:#f0fdfa; border:1.5px solid #99f6e4; border-radius:0px; padding:14px; margin-top:12px;">
+          <div style="font-weight: bold; color: #0f766e;">📝 Edit Details:</div>
+          <div><label>Spool Unique No:</label><input type="text" id="form_spool_no" readonly style="background:#e2e8f0; color:#475569;"></div>
+          <div><label>Drawing No:</label><input type="text" id="form_drawing_no" readonly style="background:#e2e8f0; color:#475569;"></div>
+          <div id="dynamicFormFields"></div>
+          <input type="hidden" id="form_item_id">
+          <button type="button" class="btn-add-queue" onclick="confirmAddFormToQueue()">➕ Save to Selected List</button>
+        </div>
+
+        <div id="selectedCardArea" style="margin-top: 12px; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 0px; padding: 10px 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <span style="font-size: 13.5px; font-weight: bold; color: #0f172a;" id="queueHeading">Selected Spools (<span id="queueCount">0</span>)</span>
+          </div>
+          <div style="border: 1px solid #cbd5e1; border-radius: 0px; overflow: auto; max-height: 165px;">
+            <table style="width:100%; font-size:12px;">
+              <thead id="selectedTableHead"></thead>
+              <tbody id="selectedTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card stage-balance-card">
+        <h3 style="margin: 0; font-size:15px; font-weight:800; color: #0284c7;">📋 BALANCE LIST (<span id="tableTotalCount">0</span>)</h3>
+        <div class="balance-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">Drawing No</th>
+                <th>Spool Unique No</th>
+                <th>Spool Size</th>
+                <th>WELD ID</th>
+                <th>BEND QTY</th>
+              </tr>
+            </thead>
+            <tbody id="stageBalanceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- SPOOL TRACKER MODAL -->
+  <div id="spoolTrackerModal">
+    <div class="tracker-modal-card">
+      <div class="tracker-header-box">
+        <div>
+          <h3 style="margin: 0; font-size: 18px; color: #0284c7;">🔍 Spool Live Stage Tracker</h3>
+          <p style="font-size: 12px; color: #64748b; margin-top: 2px;">Real-time progress inspection timeline</p>
+        </div>
+        <button onclick="closeSpoolTrackerModal()" style="background:#f1f5f9; border:none; padding:6px 12px; border-radius:0px; font-weight:bold; cursor:pointer;">✕ Close</button>
+      </div>
+      <div id="modalSpoolInfo" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:0px; padding:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:16px; font-weight:800; color:#0f172a;" id="modalTrackSpoolNo">Spool No</span>
+          <span style="font-size:13px; font-weight:700; color:#0284c7;" id="modalTrackDwgNo">Drawing No</span>
+        </div>
+        <div style="font-size:12px; color:#64748b; margin-top:4px;" id="modalTrackMeta">Meta</div>
+      </div>
+      <div class="timeline-container" id="modalTimelineList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let currentStage = '';
+    let selectedQueue = [];
+    let cumulativeRows = [];
+    let allRecordsCache = [];
+
+    function formatDateDisplay(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (str === '' || str.toLowerCase() === 'null') return '-';
+      const dPart = str.includes('T') ? str.split('T')[0] : str;
+      const parts = dPart.split('-');
+      if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      return str;
+    }
+
+    function checkSessionAuth() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      currentUser = JSON.parse(sessionData);
+      document.getElementById('sideUserName').innerText = currentUser.name;
+      document.getElementById('sideUserRole').innerText = `${currentUser.username}@piping.org`;
+      document.getElementById('userAvatarChar').innerText = currentUser.name.substring(0,2).toUpperCase();
+
+      const isAdmin = currentUser.username === 'admin';
+      const navQaqc = document.getElementById('navQaqcLink');
+      if (navQaqc) navQaqc.style.display = isAdmin ? 'flex' : 'none';
+
+      const allowedStages = currentUser.allowed || [];
+      const stageButtons = {
+        'bending_issue': 'btn_bending_issue',
+        'bend_entry': 'btn_bend_entry',
+        'fitup_entry': 'btn_fitup_entry',
+        'weld_visual': 'btn_weld_visual',
+        'ndt_clearance': 'btn_ndt_clearance',
+        'fd': 'btn_fd'
+      };
+
+      Object.entries(stageButtons).forEach(([stageKey, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (btn) {
+          if (isAdmin || allowedStages.includes('all') || allowedStages.includes(stageKey)) {
+            btn.style.display = 'flex';
+          } else {
+            btn.style.display = 'none';
+          }
+        }
+      });
+
+      preloadAllRecords();
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const autoStage = urlParams.get('stage');
+      if (autoStage) {
+        openStage(autoStage);
+      }
+
+      return true;
+    }
+
+    function toggleSidebar(show) {
+      const sidebar = document.getElementById('appSidebar');
+      const openBtn = document.getElementById('btnSidebarOpen');
+      if (show) {
+        sidebar.classList.remove('collapsed');
+        openBtn.style.display = 'none';
+      } else {
+        sidebar.classList.add('collapsed');
+        openBtn.style.display = 'inline-flex';
+      }
+    }
+
+    // === TOP REFERENCE LINE ===
+    function userLogout() {
+      if (confirm("Do you wish to log out?")) {
+        sessionStorage.removeItem('piping_app_auth');
+        sessionStorage.removeItem('qaqc_auth_passed');
+        window.location.href = 'index.htm';
+      }
+    }
+
+    async function openStage(stage) {
+      // 🟢 NDT Clearance અને Final Dispatch માટે કડક QA/QC સુરક્ષા ચેક
+      if (stage === 'ndt_clearance' || stage === 'fd') {
+        if (sessionStorage.getItem('qaqc_auth_passed') !== 'true') {
+          alert("⚠️ આ સ્ટેજ વાપરવા માટે QA/QC ઍક્સેસ પરમિશન જરૂરી છે!");
+          window.location.href = 'index.htm?tab=qaqc';
+          return;
+        }
+      }
+
+      currentStage = stage;
+      selectedQueue = [];
+
+      // 🟢 સાઇડબાર અને ટોપ-ટોગલ બટનને સંપૂર્ણ હાઇડ કરવું (ફક્ત સ્ટેજ મોડ્યુલ દેખાશે)
+      const sidebar = document.getElementById('appSidebar');
+      if (sidebar) sidebar.style.display = 'none';
+      const toggleOutBtn = document.getElementById('btnSidebarOpen');
+      if (toggleOutBtn) toggleOutBtn.style.display = 'none';
+
+      document.getElementById('mechHub').style.display = 'none';
+      document.getElementById('itemEditForm').style.display = 'none';
+      const stContainer = document.getElementById('stageContainer');
+      stContainer.style.display = 'flex';
+      stContainer.style.flexDirection = 'column';
+      stContainer.style.flex = '1';
+      stContainer.style.minHeight = '0';
+      document.getElementById('stageTitle').style.display = 'block';
+      document.getElementById('topBackDashboardBtn').style.display = 'inline-flex';
+
+      setupStageUI(stage);
+      renderSelectedTable();
+      await loadStageData(stage);
+    }
+    function backToMechMenu() {
+// === BOTTOM REFERENCE LINE ===
+      window.location.href = 'index.htm';
+    }
+
+    function setupStageUI(stage) {
+      const title = document.getElementById('stageTitle');
+      const customArea = document.getElementById('customInputsArea');
+      const btnSaveLabel = document.getElementById('btnSaveLabel');
+      customArea.innerHTML = '';
+
+      if (stage === 'bending_issue') {
+        title.innerText = 'ISSUED FOR BENDING ENTRY';
+        btnSaveLabel.innerText = 'SAVE BENDING ENTRY';
+        customArea.innerHTML = `<div class="custom-field-item"><label>Bending Issue Date:</label><input type="date" id="input_date" required></div>`;
+      } else if (stage === 'bend_entry') {
+        title.innerText = 'BEND ENTRY MODULE';
+        btnSaveLabel.innerText = 'SAVE BEND ENTRY';
+        customArea.innerHTML = `<div class="custom-field-item"><label>Bend Date:</label><input type="date" id="input_date" required></div>`;
+      } else if (stage === 'fitup_entry') {
+        title.innerText = 'FIT UP COMPLETED MODULE';
+        btnSaveLabel.innerText = 'SAVE FIT-UP COMPLETED';
+        customArea.innerHTML = `<div class="custom-field-item"><label>Fit-Up Date:</label><input type="date" id="input_date" required></div>`;
+      } else if (stage === 'weld_visual') {
+        title.innerText = 'WELD VISUAL COMPLETED MODULE';
+        btnSaveLabel.innerText = 'SAVE VISUAL COMPLETED';
+        customArea.innerHTML = `<div class="custom-field-item"><label>Visual Date:</label><input type="date" id="input_date" required></div>`;
+      } else if (stage === 'ndt_clearance') {
+        title.innerText = 'NDT CLEARANCE MODULE';
+        btnSaveLabel.innerText = 'SAVE NDT ENTRY';
+        customArea.innerHTML = `<div class="custom-field-item"><label>NDT Clearance Date:</label><input type="date" id="input_date" required></div>`;
+      } else if (stage === 'fd') {
+        title.innerText = 'FINAL DISPATCH & DC NO MODULE';
+        btnSaveLabel.innerText = 'SAVE DC ENTRY';
+        customArea.innerHTML = `<div class="custom-field-item" style="min-width:150px;"><label>DC No:</label><input type="text" id="input_dc_no" required></div><div class="custom-field-item" style="min-width:170px;"><label>Dispatch Date:</label><input type="date" id="input_date" required></div>`;
+      }
+    }
+
+    async function loadStageData(stage) {
+      let query = db.from('piping_joints').select('*');
+      if (stage === 'bending_issue') query = query.is('Bend_date', null).is('Issued_for_bending', null);
+      else if (stage === 'bend_entry') query = query.is('Bend_date', null).not('Issued_for_bending', 'is', null);
+      else if (stage === 'fitup_entry') query = query.not('Bend_date', 'is', null).is('Fit_up_date', null);
+      else if (stage === 'weld_visual') query = query.not('Fit_up_date', 'is', null).is('Weld_visual_date', null);
+      else if (stage === 'ndt_clearance') query = query.not('Weld_visual_date', 'is', null).is('Ndt_clearance', null);
+      else if (stage === 'fd') query = query.not('Ndt_clearance', 'is', null).is('Fd_date', null);
+
+      const { data } = await query.order('id', { ascending: true }).limit(2000);
+      cumulativeRows = data || [];
+      renderBalanceTable();
+    }
+
+    function renderBalanceTable() {
+      document.getElementById('tableTotalCount').innerText = cumulativeRows.length;
+      const tbody = document.getElementById('stageBalanceTableBody');
+      if (cumulativeRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="padding:24px; color:#15803d; font-weight:bold;">0 Spools Balance for this stage!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = cumulativeRows.slice(0, 300).map(r => `
+        <tr>
+          <td style="text-align:left;"><b>${r.Drawing_no || '-'}</b></td>
+          <td><b>${r.Spool_number || '-'}</b></td>
+          <td>${r.Spool_size || '-'}</td>
+          <td><b>${r.Weld_id || '-'}</b></td>
+          <td>${r.Bend_qty || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function handleSearchInput() {
+      const term = document.getElementById('spoolSearch').value.trim().toLowerCase();
+      const drop = document.getElementById('searchDropdown');
+      if (!term) { drop.style.display = 'none'; return; }
+
+      const matched = cumulativeRows.filter(r => String(r.Spool_number || '').toLowerCase().includes(term)).slice(0, 20);
+      if (matched.length === 0) {
+        drop.innerHTML = '<div style="padding:10px; color:#64748b; font-size:12px; text-align:center;">No Spool Found</div>';
+        drop.style.display = 'block';
+        return;
+      }
+
+      drop.innerHTML = matched.map(r => `
+        <div style="padding:10px 14px; cursor:pointer; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center;" onclick="onSpoolSelect(${r.id})">
+          <div><b style="color:#0f172a;">${r.Spool_number}</b> <span style="font-size:11px; color:#0284c7;">(${r.Drawing_no || '-'})</span></div>
+        </div>
+      `).join('');
+      drop.style.display = 'block';
+    }
+
+    function onSpoolSelect(id) {
+      const item = cumulativeRows.find(x => x.id === id);
+      if (!item) return;
+
+      document.getElementById('spoolSearch').value = '';
+      document.getElementById('searchDropdown').style.display = 'none';
+
+      if (currentStage === 'bend_entry') {
+        document.getElementById('itemEditForm').style.display = 'block';
+        document.getElementById('form_item_id').value = item.id;
+        document.getElementById('form_spool_no').value = item.Spool_number;
+        document.getElementById('form_drawing_no').value = item.Drawing_no;
+        document.getElementById('dynamicFormFields').innerHTML = `
+          <label>Bend Qty:</label><input type="text" id="form_bend_qty" value="${item.Bend_qty || ''}">
+          <label>Weld ID:</label><input type="text" id="form_weld_id" value="${item.Weld_id || ''}">
+        `;
+        return;
+      }
+
+      selectedQueue.push(item);
+      renderSelectedTable();
+    }
+
+    function confirmAddFormToQueue() {
+      const id = parseInt(document.getElementById('form_item_id').value);
+      const item = cumulativeRows.find(x => x.id === id);
+      if (!item) return;
+
+      selectedQueue.push({
+        ...item,
+        final_bend_qty: document.getElementById('form_bend_qty').value.trim(),
+        final_weld_id: document.getElementById('form_weld_id').value.trim()
+      });
+
+      document.getElementById('itemEditForm').style.display = 'none';
+      renderSelectedTable();
+    }
+
+    function renderSelectedTable() {
+      document.getElementById('queueCount').innerText = selectedQueue.length;
+      const thead = document.getElementById('selectedTableHead');
+      const tbody = document.getElementById('selectedTableBody');
+
+      thead.innerHTML = `<tr><th>Sr.</th><th>Spool Unique No</th><th>Drawing No</th><th>Action</th></tr>`;
+      
+      if (selectedQueue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:#64748b; padding:14px;">No spools selected in queue</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = selectedQueue.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td><b>${r.Spool_number}</b></td>
+          <td style="text-align:left;">${r.Drawing_no}</td>
+          <td><button style="background:#ef4444; color:#fff; border:none; padding:4px 8px; border-radius:0px; cursor:pointer;" onclick="selectedQueue.splice(${i},1); renderSelectedTable();">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function submitCurrentStage() {
+      if (selectedQueue.length === 0) return alert('ઓછામાં ઓછો ૧ Spool સિલેક્ટ કરો.');
+      const date = document.getElementById('input_date') ? document.getElementById('input_date').value : null;
+
+      if (currentStage === 'bending_issue') {
+        if (!date) return alert('તારીખ દાખલ કરો');
+        await db.from('piping_joints').update({ Issued_for_bending: date }).in('id', selectedQueue.map(x => x.id));
+      } else if (currentStage === 'bend_entry') {
+        if (!date) return alert('તારીખ દાખલ કરો');
+        for (const item of selectedQueue) {
+          await db.from('piping_joints').update({ Bend_date: date, Bend_qty: item.final_bend_qty, Weld_id: item.final_weld_id }).eq('id', item.id);
+        }
+      } else if (currentStage === 'fitup_entry') {
+        if (!date) return alert('તારીખ દાખલ કરો');
+        await db.from('piping_joints').update({ Fit_up_date: date }).in('id', selectedQueue.map(x => x.id));
+      } else if (currentStage === 'weld_visual') {
+        if (!date) return alert('તારીખ દાખલ કરો');
+        await db.from('piping_joints').update({ Weld_visual_date: date }).in('id', selectedQueue.map(x => x.id));
+      } else if (currentStage === 'ndt_clearance') {
+        if (!date) return alert('તારીખ દાખલ કરો');
+        await db.from('piping_joints').update({ Ndt_clearance: date }).in('id', selectedQueue.map(x => x.id));
+      } else if (currentStage === 'fd') {
+        const dcNo = document.getElementById('input_dc_no').value.trim();
+        if (!dcNo || !date) return alert('DC No અને તારીખ બંને દાખલ કરો');
+        await db.from('piping_joints').update({ Shift_dc_no: dcNo, Fd_date: date }).in('id', selectedQueue.map(x => x.id));
+      }
+
+      alert('સફળતાપૂર્વક સાચવવામાં આવ્યું!');
+      selectedQueue = [];
+      renderSelectedTable();
+      loadStageData(currentStage);
+    }
+
+    /* TOP GLOBAL SEARCH */
+    async function preloadAllRecords() {
+      let from = 0, step = 1000, hasMore = true;
+      while (hasMore) {
+        const { data, error } = await db.from('piping_joints').select('*').order('id', { ascending: true }).range(from, from + step - 1);
+        if (error) break;
+        if (data && data.length > 0) {
+          allRecordsCache = allRecordsCache.concat(data);
+          from += step;
+          if (data.length < step) hasMore = false;
+        } else { hasMore = false; }
+      }
+    }
+
+    function handleGlobalSpoolSearch(term) {
+      const q = term.trim().toLowerCase();
+      const dropdown = document.getElementById('globalSpoolDropdown');
+      if (!q) { dropdown.style.display = 'none'; return; }
+
+      const matched = allRecordsCache.filter(r => {
+        return String(r.Spool_number || '').toLowerCase().includes(q) || String(r.Drawing_no || '').toLowerCase().includes(q);
+      }).slice(0, 30);
+
+      if (matched.length === 0) {
+        dropdown.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px; text-align:center;">No matching spools found</div>';
+        dropdown.style.display = 'block';
+        return;
+      }
+
+      dropdown.innerHTML = matched.map(r => `
+        <div class="search-dropdown-item" onclick="openSpoolTrackerModal(${r.id})">
+          <div><b>${r.Spool_number || 'N/A'}</b> <span style="font-size:11px; color:#0284c7;">(${r.Spool_size || '-'})</span></div>
+          <span style="color:#64748b; font-size:11.5px;">${r.Drawing_no || '-'}</span>
+        </div>
+      `).join('');
+      dropdown.style.display = 'block';
+    }
+
+    function openSpoolTrackerModal(id) {
+      const item = allRecordsCache.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById('globalSpoolDropdown').style.display = 'none';
+      document.getElementById('globalSpoolSearchInput').value = item.Spool_number || '';
+
+      document.getElementById('modalTrackSpoolNo').innerText = `Spool: ${item.Spool_number || 'N/A'}`;
+      document.getElementById('modalTrackDwgNo').innerText = `Drawing: ${item.Drawing_no || '-'}`;
+      document.getElementById('modalTrackMeta').innerText = `Size: ${item.Spool_size || '-'} | Weld ID: ${item.Weld_id || '-'} | Bend: ${item.Bend_qty || '0'}`;
+
+      const stages = [
+        { no: '01', title: 'ISSUED FOR BENDING', done: Boolean(item.Issued_for_bending), detail: `Date: ${formatDateDisplay(item.Issued_for_bending)}` },
+        { no: '02', title: 'BEND COMPLETED', done: Boolean(item.Bend_date), detail: `Date: ${formatDateDisplay(item.Bend_date)} | Bend Qty: ${item.Bend_qty || '-'}` },
+        { no: '03', title: 'FIT UP COMPLETED', done: Boolean(item.Fit_up_date), detail: `Date: ${formatDateDisplay(item.Fit_up_date)}` },
+        { no: '04', title: 'WELD VISUAL COMPLETED', done: Boolean(item.Weld_visual_date), detail: `Date: ${formatDateDisplay(item.Weld_visual_date)}` },
+        { no: '05', title: 'NDT CLEARANCE', done: Boolean(item.Ndt_clearance), detail: `Date: ${formatDateDisplay(item.Ndt_clearance)}` },
+        { no: '06', title: 'FINAL DISPATCH & DC NO', done: Boolean(item.Fd_date), detail: `Date: ${formatDateDisplay(item.Fd_date)} | DC No: ${item.Shift_dc_no || '-'}` }
+      ];
+
+      document.getElementById('modalTimelineList').innerHTML = stages.map(s => `
+        <div class="timeline-card ${s.done ? 'status-completed' : 'status-hold'}">
+          <div>
+            <span style="font-size: 13.5px; color: #0f172a;"><b>${s.no}. ${s.title}</b></span>
+            <div style="font-size: 12px; margin-top: 3px; color: ${s.done ? '#15803d' : '#c2410c'}; font-weight: 500;">
+              ${s.done ? s.detail : 'Stage Pending / Not Reached'}
+            </div>
+          </div>
+          <span class="stage-badge-tag ${s.done ? 'tag-completed' : 'tag-hold'}">${s.done ? 'COMPLETED' : 'HOLD / PENDING'}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('spoolTrackerModal').style.display = 'flex';
+    }
+
+    function closeSpoolTrackerModal() { document.getElementById('spoolTrackerModal').style.display = 'none'; }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#spoolSearch') && !e.target.closest('#searchDropdown')) {
+        const drop = document.getElementById('searchDropdown');
+        if (drop) drop.style.display = 'none';
+      }
+      if (!e.target.closest('.global-search-wrapper')) {
+        const gDrop = document.getElementById('globalSpoolDropdown');
+        if (gDrop) gDrop.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', checkSessionAuth);
+  </script>
+</body>
+</html>
