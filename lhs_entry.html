@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LHS Entry Console | QA/QC Module</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { background: #f8fafc; color: #0f172a; padding: 12px 16px; -webkit-font-smoothing: antialiased; }
+
+    /* Strict 90 Degree Square Corners on all buttons, inputs, tables, cards & badges */
+    button, a, input, select, textarea, table, th, td,
+    .top-header, .card, .spool-dropdown-box, .or-badge {
+      border-radius: 0px !important;
+    }
+
+    .top-header {
+      background: #ffffff;
+      padding: 10px 14px;
+      border-radius: 0px !important;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .top-header h2 { margin: 0; color: #17365d; font-size: 18px; font-weight: 800; white-space: nowrap; }
+
+    .header-search-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+    .header-right {
+      flex-shrink: 0;
+    }
+    .or-badge {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0284c7;
+      background: #e0f2fe;
+      padding: 5px 8px;
+      border: 1px solid #bae6fd;
+      border-radius: 0px !important;
+      white-space: nowrap;
+    }
+
+    .btn-back {
+      padding: 6px 12px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0px !important;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-back:hover { background: #f1f5f9; color: #0284c7; }
+
+    .btn-reset {
+      padding: 7px 14px;
+      background: #ef4444;
+      color: #ffffff;
+      border: none;
+      border-radius: 0px !important;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .btn-reset:hover { background: #dc2626; }
+
+    .card {
+      background: #ffffff;
+      padding: 14px 18px;
+      border-radius: 0px !important;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.03);
+      margin-bottom: 12px;
+    }
+
+    label { font-size: 12px; font-weight: 700; color: #334155; }
+    
+    input, select {
+      padding: 7px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0px !important;
+      font-size: 12.5px;
+      outline: none;
+      background: #ffffff;
+    }
+    input:focus, select:focus {
+      border-color: #0d6efd;
+      box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+    }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; border-radius: 0px !important; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; white-space: nowrap; text-align: center; border-radius: 0px !important; }
+    th { background: #17365d; color: #ffffff; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+
+    .btn-primary {
+      padding: 7px 14px;
+      background: #17365d;
+      color: #fff;
+      border: none;
+      border-radius: 0px !important;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: #0f243e; }
+
+    .btn-add {
+      padding: 8px 18px;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 0px !important;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-add:hover { background: #0b5ed7; }
+
+    .btn-remove {
+      padding: 4px 10px;
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+      border-radius: 0px !important;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .btn-remove:hover { background: #dc2626; color: #ffffff; }
+
+    .btn-save {
+      padding: 10px 24px;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 0px !important;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    }
+    .btn-save:hover { background: #15803d; }
+    .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    /* Dropdown Auto-Complete Styles */
+    .spool-dropdown-box {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid #0d6efd;
+      border-radius: 0px !important;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      margin-top: 2px;
+    }
+    .spool-dropdown-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12.5px;
+      transition: background 0.15s;
+    }
+    .spool-dropdown-item:hover {
+      background: #f0fdf4;
+      color: #0f766e;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. TOP HEADER WITH DUAL SEARCH & VERIFY BETWEEN TITLE AND CHANGE SPOOL -->
+  <div class="top-header">
+    <div class="header-left">
+      <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+      <h2>📋 LHS ENTRY</h2>
+    </div>
+
+    <div class="header-search-center">
+      <!-- Option 1: Search by Spool Unique No -->
+      <div style="display:flex; align-items:center; gap:6px;">
+        <label style="font-size:12.5px; white-space:nowrap;">1. Spool Unique No:</label>
+        <div style="position:relative; width:155px;">
+          <input
+            type="text"
+            id="spoolNoInput"
+            placeholder="e.g. 7-07044"
+            style="width:100%; font-weight:700;"
+            oninput="handleSpoolSearch(this.value)"
+            onfocus="if(this.value.trim()) handleSpoolSearch(this.value)"
+            onkeydown="if(event.key==='Enter') handleVerifySpool()"
+            autocomplete="off"
+          >
+          <div id="spoolDropdown" class="spool-dropdown-box" style="width:240px;"></div>
+        </div>
+      </div>
+
+      <!-- OR Divider Badge -->
+      <span class="or-badge">OR</span>
+
+      <!-- Option 2: Search by Drawing No -->
+      <div style="display:flex; align-items:center; gap:6px;">
+        <label style="font-size:12.5px; white-space:nowrap;">2. Drawing No:</label>
+        <div style="position:relative; width:215px;">
+          <input
+            type="text"
+            id="drawingNoInput"
+            placeholder="Type Drawing / Line No..."
+            style="width:100%; font-weight:700;"
+            oninput="handleDrawingSearch(this.value)"
+            onfocus="if(this.value.trim()) handleDrawingSearch(this.value)"
+            onkeydown="if(event.key==='Enter') handleVerifySpool()"
+            autocomplete="off"
+          >
+          <div id="drawingDropdown" class="spool-dropdown-box" style="width:320px;"></div>
+        </div>
+      </div>
+
+      <button type="button" id="btnVerifySpool" class="btn-primary" onclick="handleVerifySpool()">Verify Spool</button>
+      <span id="lookupStatus" style="font-size:12px; font-weight:600; color:#64748b; white-space:nowrap;"></span>
+    </div>
+
+    <div class="header-right">
+      <button id="btnChangeSpool" class="btn-reset" style="display:none;" onclick="handleChangeSpool()">🔄 Change Spool</button>
+    </div>
+  </div>
+
+  <!-- 3. VERIFIED SPOOL WORKSPACE -->
+  <div id="verifiedSection" style="display:none; flex-direction:column; gap:16px;">
+
+    <!-- AUTO-FETCHED INFO BAR -->
+    <div class="card" style="display:flex; gap:20px; align-items:center; font-size:13px; flex-wrap:wrap; background:#f0fdf4; border-color:#bbf7d0;">
+      <div><b style="color:#64748b;">Spool:</b> <span id="dispSpoolNo" style="color:#17365d; font-weight:800; font-size:14px;"></span></div>
+      <div><b style="color:#64748b;">Drawing No:</b> <span id="dispDrawingNo" style="color:#0f172a; font-weight:700;"></span></div>
+      <div><b style="color:#64748b;">Unit / Area:</b> <span id="dispUnit" style="font-weight:700;"></span></div>
+      <div><b style="color:#64748b;">Allocation:</b> <span id="dispAllocation" style="font-weight:700;"></span></div>
+      <div><b style="color:#64748b;">Size:</b> <span id="dispSize" style="font-weight:700;"></span></div>
+      <div><b style="color:#64748b;">MOC:</b> <span id="dispMoc" style="font-weight:700;"></span></div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <b style="color:#64748b;">Pipe Class:</b>
+        <input type="text" id="pipeClassInput" style="width:110px; font-weight:bold; padding:5px 8px;">
+      </div>
+    </div>
+
+    <!-- EXISTING FILLED JOINTS IN LHS TABLE -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#334155; font-size:15px; font-weight:800;">
+          📌 Existing Filled Joints (<span id="existingCount">0</span>)
+        </h3>
+        <span id="existingRepBadge" style="font-size:12px; font-weight:bold; color:#0284c7;"></span>
+      </div>
+      <div style="overflow-x:auto; max-height:220px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Joint No</th>
+              <th>Type</th>
+              <th>Weld Size</th>
+              <th>Welder No</th>
+              <th>WPS No</th>
+              <th>Inch Dia</th>
+              <th style="background:#0284c7;">WELD VISUAL REPORT NO</th>
+              <th>Visual Date</th>
+            </tr>
+          </thead>
+          <tbody id="existingJointsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADD NEW JOINTS INPUT ROW -->
+    <div class="card">
+      <h3 style="margin-bottom:12px; color:#17365d; font-size:15px; font-weight:800;">➕ Add New Joints</h3>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+        <div>
+          <label style="display:block; margin-bottom:4px;">Joint No</label>
+          <input type="text" id="newJointNo" placeholder="e.g. J01" style="width:100px; text-align:center; font-weight:bold;" autocomplete="off">
+        </div>
+
+        <div>
+          <label style="display:block; margin-bottom:4px;">Joint Type</label>
+          <select id="newJointType" onchange="handleJointTypeChange(this.value)">
+            <option value="">-- Select Type --</option>
+            <option value="BW">BW</option>
+            <option value="EB">EB</option>
+            <option value="SOF">SOF</option>
+            <option value="SOB">SOB</option>
+            <option value="LET">LET</option>
+            <option value="SW">SW</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="display:block; margin-bottom:4px;">Weld Size (NPD)</label>
+          <select id="newWeldSize">
+            <option value="">-- Size --</option>
+            <option value="0.5">0.5"</option><option value="0.75">0.75"</option><option value="1">1"</option>
+            <option value="1.5">1.5"</option><option value="2">2"</option><option value="3">3"</option>
+            <option value="4">4"</option><option value="6">6"</option><option value="8">8"</option>
+            <option value="10">10"</option><option value="12">12"</option><option value="14">14"</option><option value="16">16"</option><option value="18">18"</option><option value="20">20"</option>
+          </select>
+        </div>
+
+        <div id="welderWrapper" style="display:none;">
+          <label style="display:block; margin-bottom:4px;">Welder No</label>
+          <select id="newWelderNo" onchange="handleWelderChange(this.value)">
+            <option value="">-- Select Welder --</option>
+            <option value="625">625</option>
+            <option value="815">815</option>
+            <option value="853">853</option>
+            <option value="711">711</option>
+            <option value="969">969</option>
+            <option value="1200">1200</option>
+            <option value="625/1200">625/1200</option>
+            <option value="625/1004">625/1004</option>
+            <option value="815/1200">815/1200</option><option value="625/1305">625/1305</option>
+            <option value="815/1305">815/1305</option><option value="815/1004">815/1004</option>
+          </select>
+        </div>
+
+        <div id="wpsWrapper" style="display:none;">
+          <label style="display:block; margin-bottom:4px;">WPS No</label>
+          <select id="newWpsNo">
+            <option value="">-- WPS --</option>
+          </select>
+        </div>
+
+        <button type="button" class="btn-add" onclick="handleAddJoint()">➕ Add Joint</button>
+      </div>
+
+      <!-- QUEUED JOINTS TABLE -->
+      <div id="queuedJointsTableWrap" style="margin-top:16px; overflow-x:auto; display:none;">
+        <table>
+          <thead>
+            <tr style="background:#0284c7; color:#fff;">
+              <th>Sr.</th>
+              <th>Joint No</th>
+              <th>Type</th>
+              <th>Size</th>
+              <th>Welder No</th>
+              <th>WPS No</th>
+              <th>Calculated Thk</th>
+              <th>Calculated Inch Dia</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="queuedJointsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. FINALIZE & SAVE SECTION -->
+    <div id="finalizeSection" class="card" style="display:none;">
+      <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end;">
+        <div>
+          <label style="display:block; margin-bottom:4px;">FIT UP Date: <span style="color:#ef4444;">*</span></label>
+          <input type="date" id="fitupDate" required>
+        </div>
+
+        <div>
+          <label style="display:block; margin-bottom:4px;">VISUAL Date: <span style="color:#ef4444;">*</span></label>
+          <input type="date" id="visualDate" required>
+        </div>
+
+        <div>
+          <label style="display:block; margin-bottom:4px;">WELD VISUAL REPORT NO: <span style="color:#ef4444;">*</span></label>
+          <input type="text" id="reportNoInput" placeholder="e.g. 1001 or 1001A" style="font-weight:bold;">
+          <span id="autoFetchedTag" style="font-size:11px; color:#16a34a; display:none; margin-top:2px; font-weight:bold;">✔ Auto-fetched from prior joint</span>
+        </div>
+
+        <div id="rtFieldWrap" style="display:none;">
+          <label style="display:block; margin-bottom:4px;">RT %: <span style="color:#ef4444;">*</span></label>
+          <select id="rtPercentage" style="font-weight:bold;">
+            <option value="">-- Select RT% --</option>
+            <option value="5%">5%</option>
+            <option value="10%">10%</option>
+            <option value="20%">20%</option>
+            <option value="100%">100%</option>
+          </select>
+        </div>
+
+        <div id="dptFieldWrap" style="display:none;">
+          <label style="display:block; margin-bottom:4px;">DPT %: <span style="color:#ef4444;">*</span></label>
+          <select id="dptPercentage" style="font-weight:bold;">
+            <option value="">-- Select DPT% --</option>
+            <option value="5%">5%</option>
+            <option value="10%">10%</option>
+            <option value="20%">20%</option>
+            <option value="100%">100%</option>
+          </select>
+        </div>
+
+        <div>
+          <button type="button" id="btnSubmitAll" class="btn-save" onclick="handleSubmitAll()" style="height:38px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;">💾 SAVE ALL TO LHS_ENTRIES</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      if (user.username !== 'admin') {
+        alert("⚠️ Access Denied: માત્ર Admin પાસે જ QA/QC મોડ્યુલની પરમિશન છે!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      return true;
+    }
+
+    const validWelders = ["620", "622", "625", "738", "904", "815", "853", "770", "710", "711", "969", "625/1200", "770/1200", "815/1200", "625/1305", "770/1305", "815/1305", "815/1004", "625/1004", "1200"];
+    const wpsForSpecial = ["620", "622", "625", "815", "770"];
+    const weldJointTypes = ["BW", "SOF", "SOB", "LET", "SW"];
+
+    const weldMultiplierMap = {
+      "BW": 1.0, "SOF": 0.75, "SOB": 1.5, "LET": 1.5, "SW": 0.5, "EB": 2.0
+    };
+
+    const weldThkMap = {
+      "0.5": 3.73, "0.75": 3.91, "1": 4.55, "1.5": 5.08,
+      "2": 5.54, "3": 5.49, "4": 6.02, "6": 7.11,
+      "8": 8.18, "10": 9.27, "12": 9.27, "14": 9.27, "18": 8.00, "16": 9.53, "20": 9.53
+    };
+
+    let verifiedSpoolData = null;
+    let existingJoints = [];
+    let queuedJoints = [];
+    let isReportNoAutoFetched = false;
+
+    /* -------------------------------------------------------------
+       🟢 1. LIVE SEARCH & FILTER FROM piping_joints (where Fd_date is null)
+    -------------------------------------------------------------- */
+    let searchTimeout = null;
+
+    // A. Search by Spool Unique No
+    async function handleSpoolSearch(term) {
+      clearTimeout(searchTimeout);
+      const q = String(term || '').trim().toLowerCase();
+      const dropdown = document.getElementById('spoolDropdown');
+
+      if (!q) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      searchTimeout = setTimeout(async () => {
+        try {
+          const { data, error } = await db
+            .from('piping_joints')
+            .select('Spool_number, Drawing_no')
+            .is('Fd_date', null)
+            .ilike('Spool_number', `%${q}%`)
+            .limit(30);
+
+          if (error) throw error;
+
+          const uniqueSpools = new Map();
+          (data || []).forEach(r => {
+            const sp = String(r.Spool_number || '').trim();
+            if (sp && !uniqueSpools.has(sp)) {
+              uniqueSpools.set(sp, r.Drawing_no || '');
+            }
+          });
+
+          if (uniqueSpools.size === 0) {
+            dropdown.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px; text-align:center;">કોઈ Spool મળ્યો નથી (અથવા FD થઈ ગયેલ છે)</div>';
+            dropdown.style.display = 'block';
+            return;
+          }
+
+          dropdown.innerHTML = Array.from(uniqueSpools.entries()).map(([spoolNo, dwgNo]) => `
+            <div class="spool-dropdown-item" onclick="selectSpoolSuggestion('${spoolNo}', '${encodeURIComponent(dwgNo)}')">
+              <span style="font-weight:bold; color:#0f172a;">${spoolNo}</span>
+              <span style="font-size:11px; color:#64748b;">${dwgNo}</span>
+            </div>
+          `).join('');
+
+          dropdown.style.display = 'block';
+        } catch (err) {
+          console.error("Spool search error:", err);
+        }
+      }, 200);
+    }
+
+    async function handleDrawingSearch(term) {
+      clearTimeout(searchTimeout);
+      const q = String(term || '').trim().toLowerCase();
+      const dropdown = document.getElementById('drawingDropdown');
+
+      if (!q) {
+        dropdown.style.display = 'none';
+        return;
+      }
+
+      searchTimeout = setTimeout(async () => {
+        try {
+          const { data, error } = await db
+            .from('piping_joints')
+            .select('Spool_number, Drawing_no')
+            .is('Fd_date', null)
+            .ilike('Drawing_no', `%${q}%`)
+            .limit(40);
+
+          if (error) throw error;
+
+          const uniquePairs = new Map();
+          (data || []).forEach(r => {
+            const sp = String(r.Spool_number || '').trim();
+            const dwg = String(r.Drawing_no || '').trim();
+            if (sp && !uniquePairs.has(sp)) {
+              uniquePairs.set(sp, dwg);
+            }
+          });
+
+          if (uniquePairs.size === 0) {
+            dropdown.innerHTML = '<div style="padding:10px; color:#94a3b8; font-size:12px; text-align:center;">કોઈ Drawing / Spool મળ્યો નથી</div>';
+            dropdown.style.display = 'block';
+            return;
+          }
+
+          dropdown.innerHTML = Array.from(uniquePairs.entries()).map(([spoolNo, dwgNo]) => `
+            <div class="spool-dropdown-item" onclick="selectSpoolSuggestion('${spoolNo}', '${encodeURIComponent(dwgNo)}')">
+              <div>
+                <b style="color:#0284c7;">${dwgNo}</b>
+                <span style="font-size:11.5px; color:#0f172a; margin-left:6px;">➔ <b>${spoolNo}</b></span>
+              </div>
+            </div>
+          `).join('');
+
+          dropdown.style.display = 'block';
+        } catch (err) {
+          console.error("Drawing search error:", err);
+        }
+      }, 200);
+    }
+
+    // C. Selection Handler for Both
+    function selectSpoolSuggestion(spoolNo, encDwgNo) {
+      const dwgNo = decodeURIComponent(encDwgNo || '');
+      document.getElementById('spoolNoInput').value = spoolNo;
+      if (document.getElementById('drawingNoInput')) {
+        document.getElementById('drawingNoInput').value = dwgNo;
+      }
+      document.getElementById('spoolDropdown').style.display = 'none';
+      if (document.getElementById('drawingDropdown')) {
+        document.getElementById('drawingDropdown').style.display = 'none';
+      }
+      handleVerifySpool();
+    }
+
+    // Close dropdowns on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#spoolNoInput') && !e.target.closest('#spoolDropdown')) {
+        const drop = document.getElementById('spoolDropdown');
+        if (drop) drop.style.display = 'none';
+      }
+      if (!e.target.closest('#drawingNoInput') && !e.target.closest('#drawingDropdown')) {
+        const dDrop = document.getElementById('drawingDropdown');
+        if (dDrop) dDrop.style.display = 'none';
+      }
+    });
+
+    /* -------------------------------------------------------------
+       2. VERIFY SPOOL (From Line_list or piping_joints Fallback)
+    -------------------------------------------------------------- */
+    async function handleVerifySpool() {
+      const spool = document.getElementById('spoolNoInput').value.trim().toUpperCase();
+      if (!spool) return alert('⚠️ Spool Unique No. ટાઇપ કરો');
+
+      document.getElementById('spoolDropdown').style.display = 'none';
+      const btn = document.getElementById('btnVerifySpool');
+      const statusText = document.getElementById('lookupStatus');
+      btn.innerText = "⏳ Verifying...";
+      btn.disabled = true;
+      statusText.innerText = "Checking databases...";
+
+      try {
+        // A. Primary Lookup: Line_list Table
+        const { data: lineRows, error: lineErr } = await db
+          .from('Line_list')
+          .select('*')
+          .ilike('Spool_number', spool)
+          .limit(1);
+
+        if (lineErr) throw lineErr;
+
+        let foundRow = (lineRows && lineRows.length > 0) ? lineRows[0] : null;
+
+        // B. Fallback Lookup: piping_joints Table
+        if (!foundRow) {
+          const { data: pjRows, error: pjErr } = await db
+            .from('piping_joints')
+            .select('*')
+            .ilike('Spool_number', spool)
+            .limit(1);
+
+          if (!pjErr && pjRows && pjRows.length > 0) {
+            foundRow = {
+              Spool_number: pjRows[0].Spool_number,
+              Drawing_no: pjRows[0].Drawing_no,
+              UNIT: pjRows[0].UNIT || pjRows[0].Unit || '-',
+              Allocation: pjRows[0].Allocation || '-',
+              Spool_size: pjRows[0].Spool_size || '-',
+              MOC: pjRows[0].MOC || '-',
+              Pipe_Class: pjRows[0].Pipe_Class || pjRows[0].Pipe_class || ''
+            };
+          }
+        }
+
+        if (!foundRow) {
+          statusText.innerText = "";
+          return alert(`❌ Spool "${spool}" Line_list અથવા piping_joints માં મળ્યો નથી!`);
+        }
+
+        verifiedSpoolData = foundRow;
+        document.getElementById('dispSpoolNo').innerText = verifiedSpoolData.Spool_number;
+        document.getElementById('dispDrawingNo').innerText = verifiedSpoolData.Drawing_no || '-';
+        document.getElementById('dispUnit').innerText = verifiedSpoolData.UNIT || '-';
+        document.getElementById('dispAllocation').innerText = verifiedSpoolData.Allocation || '-';
+        document.getElementById('dispSize').innerText = verifiedSpoolData.Spool_size ? `${verifiedSpoolData.Spool_size}"` : '-';
+        document.getElementById('dispMoc').innerText = verifiedSpoolData.MOC || '-';
+        document.getElementById('pipeClassInput').value = verifiedSpoolData.Pipe_Class || '';
+
+        // C. Fetch Existing Filled Joints from lhs_entries
+        const { data: existRows, error: existErr } = await db
+          .from('lhs_entries')
+          .select('*')
+          .eq('spool_no', verifiedSpoolData.Spool_number)
+          .order('id', { ascending: true });
+
+        if (existErr) throw existErr;
+        existingJoints = existRows || [];
+        renderExistingJointsTable();
+
+        // D. Auto-fetch Weld Visual Report No from prior joints
+        const repInput = document.getElementById('reportNoInput');
+        const autoTag = document.getElementById('autoFetchedTag');
+        const foundRep = existingJoints.find(j => j.weld_visual_report_no && String(j.weld_visual_report_no).trim() !== '' && String(j.weld_visual_report_no).toUpperCase() !== 'NULL');
+
+        if (foundRep) {
+          repInput.value = foundRep.weld_visual_report_no;
+          repInput.disabled = true;
+          repInput.style.background = "#f1f5f9";
+          autoTag.style.display = "block";
+          isReportNoAutoFetched = true;
+        } else {
+          repInput.value = '';
+          repInput.disabled = false;
+          repInput.style.background = "#fff";
+          autoTag.style.display = "none";
+          isReportNoAutoFetched = false;
+        }
+
+        document.getElementById('spoolNoInput').disabled = true;
+        document.getElementById('spoolNoInput').style.background = "#f1f5f9";
+        if (document.getElementById('drawingNoInput')) {
+          document.getElementById('drawingNoInput').disabled = true;
+          document.getElementById('drawingNoInput').style.background = "#f1f5f9";
+        }
+        btn.style.display = 'none';
+        document.getElementById('btnChangeSpool').style.display = 'inline-block';
+        document.getElementById('verifiedSection').style.display = 'flex';
+        statusText.innerText = "Verified successfully.";
+      } catch (err) {
+        console.error(err);
+        alert('❌ Error: ' + err.message);
+        statusText.innerText = "";
+      } finally {
+        btn.innerText = "Verify Spool";
+        btn.disabled = false;
+      }
+    }
+
+    function renderExistingJointsTable() {
+      const countEl = document.getElementById('existingCount');
+      const badgeEl = document.getElementById('existingRepBadge');
+      const tbody = document.getElementById('existingJointsTbody');
+      countEl.innerText = existingJoints.length;
+
+      if (existingJoints.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:15px; color:#64748b; font-style:italic;">No previous joint entry found.</td></tr>`;
+        badgeEl.innerText = "";
+        return;
+      }
+
+      badgeEl.innerText = `Report No: ${existingJoints[0].weld_visual_report_no || 'NA'}`;
+
+      tbody.innerHTML = existingJoints.map(ej => `
+        <tr style="background:#f8fafc;">
+          <td style="font-weight:bold; color:#0f172a;">${ej.joint_no}</td>
+          <td>${ej.joint_type || '-'}</td>
+          <td>${ej.weld_npd ? ej.weld_npd + '"' : '-'}</td>
+          <td>${ej.welder_no || 'NA'}</td>
+          <td>${ej.wps_no || 'NA'}</td>
+          <td>${ej.weld_inch_dia || '-'}</td>
+          <td style="font-weight:bold; color:#16a34a;">${ej.weld_visual_report_no || 'NA'}</td>
+          <td>${ej.visual_date || '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    /* -------------------------------------------------------------
+       3. WELDER & WPS RULES
+    -------------------------------------------------------------- */
+    function handleJointTypeChange(type) {
+      const welderWrap = document.getElementById('welderWrapper');
+      const wpsWrap = document.getElementById('wpsWrapper');
+
+      document.getElementById('newWelderNo').value = '';
+      document.getElementById('newWpsNo').innerHTML = '<option value="">-- WPS --</option>';
+
+      if (weldJointTypes.includes(type)) {
+        welderWrap.style.display = 'block';
+        wpsWrap.style.display = 'block';
+      } else {
+        welderWrap.style.display = 'none';
+        wpsWrap.style.display = 'none';
+      }
+    }
+
+    function handleWelderChange(welder) {
+      const wpsSelect = document.getElementById('newWpsNo');
+      if (!welder) {
+        wpsSelect.innerHTML = '<option value="">-- WPS --</option>';
+        return;
+      }
+      const allowed = wpsForSpecial.includes(welder) ? ["1", "8"] : ["1", "2", "8"];
+      wpsSelect.innerHTML = '<option value="">-- WPS --</option>' + allowed.map(w => `<option value="${w}">${w}</option>`).join('');
+    }
+
+    /* -------------------------------------------------------------
+       4. ADD JOINT TO QUEUE & VALIDATION
+    -------------------------------------------------------------- */
+    function handleAddJoint() {
+      const jointNo = document.getElementById('newJointNo').value.trim().toUpperCase();
+      const jointType = document.getElementById('newJointType').value;
+      const weldId = document.getElementById('newWeldSize').value;
+      const welderNo = document.getElementById('newWelderNo').value;
+      const wpsNo = document.getElementById('newWpsNo').value;
+
+      if (!jointNo.match(/^J0\d{1,2}[A-Z]?$/i)) {
+        return alert('⚠️ Joint No નો ફોર્મેટ યોગ્ય નથી! (દા.ત. J01, J02A)');
+      }
+      if (!jointType) return alert('⚠️ મહેરબાની કરીને Joint Type પસંદ કરો!');
+      if (!weldId) return alert('⚠️ મહેરબાની કરીને Weld Size પસંદ કરો!');
+
+      if (existingJoints.some(j => String(j.joint_no).toUpperCase().trim() === jointNo)) {
+        return alert(`❌ જોઈન્ટ "${jointNo}" પહેલેથી જ lhs_entries માં સેવ થયેલો છે!`);
+      }
+
+      if (queuedJoints.some(j => String(j.jointNo).toUpperCase().trim() === jointNo)) {
+        return alert(`❌ જોઈન્ટ "${jointNo}" તમે નીચેના લિસ્ટમાં પહેલેથી જ ઉમેરી દીધો છે!`);
+      }
+
+      if (weldJointTypes.includes(jointType)) {
+        if (!welderNo) return alert('⚠️ મહેરબાની કરીને Welder No પસંદ કરો!');
+        if (!wpsNo) return alert('⚠️ મહેરબાની કરીને WPS No પસંદ કરો!');
+      }
+
+      const numericSize = parseFloat(weldId) || 0;
+      const multiplier = weldMultiplierMap[jointType] || 1.0;
+      const inchDia = parseFloat((numericSize * multiplier).toFixed(3));
+      const weldThk = weldThkMap[weldId] || 0;
+
+      queuedJoints.push({
+        jointNo,
+        jointType,
+        weldId: numericSize,
+        welderNo: weldJointTypes.includes(jointType) ? welderNo : 'NA',
+        wpsNo: weldJointTypes.includes(jointType) ? wpsNo : 'NA',
+        weldThk,
+        inchDia
+      });
+
+      document.getElementById('newJointNo').value = '';
+      document.getElementById('newJointType').value = '';
+      document.getElementById('newWeldSize').value = '';
+      document.getElementById('newWelderNo').value = '';
+      document.getElementById('newWpsNo').innerHTML = '<option value="">-- WPS --</option>';
+      document.getElementById('welderWrapper').style.display = 'none';
+      document.getElementById('wpsWrapper').style.display = 'none';
+
+      renderQueuedJoints();
+      document.getElementById('newJointNo').focus();
+    }
+
+    function handleRemoveJoint(index) {
+      queuedJoints.splice(index, 1);
+      renderQueuedJoints();
+    }
+
+    function renderQueuedJoints() {
+      const tableWrap = document.getElementById('queuedJointsTableWrap');
+      const finalizeSec = document.getElementById('finalizeSection');
+      const tbody = document.getElementById('queuedJointsTbody');
+
+      if (queuedJoints.length === 0) {
+        tableWrap.style.display = 'none';
+        finalizeSec.style.display = 'none';
+        return;
+      }
+
+      tableWrap.style.display = 'block';
+      finalizeSec.style.display = 'block';
+
+      tbody.innerHTML = queuedJoints.map((j, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="font-weight:bold; color:#0f172a;">${j.jointNo}</td>
+          <td>${j.jointType}</td>
+          <td>${j.weldId}"</td>
+          <td>${j.welderNo}</td>
+          <td>${j.wpsNo}</td>
+          <td>${j.weldThk} mm</td>
+          <td style="font-weight:bold; color:#0f766e;">${j.inchDia}</td>
+          <td><button type="button" class="btn-remove" onclick="handleRemoveJoint(${i})">Remove</button></td>
+        </tr>
+      `).join('');
+
+      const hasBW = queuedJoints.some(j => j.jointType === 'BW');
+      const hasDPT = queuedJoints.some(j => ['LET', 'SOB', 'SOF', 'SW'].includes(j.jointType));
+      document.getElementById('rtFieldWrap').style.display = hasBW ? 'block' : 'none';
+      document.getElementById('dptFieldWrap').style.display = hasDPT ? 'block' : 'none';
+    }
+
+    /* -------------------------------------------------------------
+       5. SUBMIT TO lhs_entries TABLE
+    -------------------------------------------------------------- */
+    async function handleSubmitAll() {
+      if (queuedJoints.length === 0) return alert('⚠️ ઓછામાં ઓછો એક નવો જોઈન્ટ ઉમેરો!');
+
+      const fitupDate = document.getElementById('fitupDate').value;
+      const visualDate = document.getElementById('visualDate').value;
+      const reportNo = document.getElementById('reportNoInput').value.toUpperCase().trim();
+      const pipeClass = document.getElementById('pipeClassInput').value.trim();
+      const rtPercentage = document.getElementById('rtPercentage').value;
+      const dptPercentage = document.getElementById('dptPercentage').value;
+
+      if (!fitupDate || !visualDate || !reportNo) {
+        return alert('⚠️ Fit-Up Date, Visual Date અને Report No. દાખલ કરવા ફરજિયાત છે!');
+      }
+
+      const hasBW = queuedJoints.some(j => j.jointType === 'BW');
+      if (hasBW && !rtPercentage) {
+        return alert('⚠️ BW જોઈન્ટ હોવાથી RT% પસંદ કરવો ફરજિયાત છે!');
+      }
+
+      const hasDPT = queuedJoints.some(j => ['LET', 'SOB', 'SOF', 'SW'].includes(j.jointType));
+      if (hasDPT && !dptPercentage) {
+        return alert('⚠️ DPT પ્રકારના જોઈન્ટ હોવાથી DPT% પસંદ કરવો ફરજિયાત છે!');
+      }
+
+      if (!/^\d{4}[AB]?$/.test(reportNo)) {
+        return alert('❌ Invalid Report No! ફોર્મેટ માત્ર 4 આંકડા અથવા પાછળ A/B હોઈ શકે (દા.ત. 1001, 1001A, 1001B)');
+      }
+
+      const { data: repCheck, error: repErr } = await db
+        .from('lhs_entries')
+        .select('spool_no')
+        .eq('weld_visual_report_no', reportNo)
+        .neq('spool_no', verifiedSpoolData.Spool_number)
+        .limit(1);
+
+      if (!repErr && repCheck && repCheck.length > 0) {
+        return alert(`❌ Report No "${reportNo}" પહેલેથી બીજા Spool "${repCheck[0].spool_no}" માટે વપરાયેલો છે!`);
+      }
+
+      const btnSave = document.getElementById('btnSubmitAll');
+      btnSave.innerText = "⏳ Saving to Database...";
+      btnSave.disabled = true;
+
+      try {
+        const rowsToInsert = queuedJoints.map(j => {
+          const jType = String(j.jointType || '').trim().toUpperCase();
+
+          let finalRt = null;
+          let finalDpt = null;
+
+          if (jType === 'BW') {
+            finalRt = rtPercentage || null;
+            finalDpt = null;
+          } else if (jType === 'EB') {
+            finalRt = null;
+            finalDpt = null;
+          } else if (['SOF', 'SOB', 'LET', 'SW'].includes(jType)) {
+            finalRt = null;
+            finalDpt = dptPercentage || null;
+          }
+
+          return {
+            cwp: verifiedSpoolData.CWP || null,
+            system_ug_ag: verifiedSpoolData.System_UG_AG || null,
+            unit_wbs: verifiedSpoolData.Unit_WBS || null,
+            unit: verifiedSpoolData.UNIT || null,
+            service: verifiedSpoolData.Service || null,
+            drawing_no: verifiedSpoolData.Drawing_no || null,
+            spool_no: verifiedSpoolData.Spool_number,
+
+            joint_no: j.jointNo,
+            spool_size: verifiedSpoolData.Spool_size || null,
+            joint_type: j.jointType,
+            weld_npd: j.weldId,
+            rev_no: verifiedSpoolData.Rev_no || null,
+            allocation: verifiedSpoolData.Allocation || null,
+            moc: verifiedSpoolData.MOC || null,
+            ibr_non_ibr: verifiedSpoolData.IBR_NON_IBR || null,
+            thk: j.weldThk || null,
+            paint_system: verifiedSpoolData.Paint_code || null,
+            pipe_class: pipeClass || verifiedSpoolData.Pipe_Class || null,
+
+            induction_bend_report_no: null,
+            induction_bend_dpt_lot_no: null,
+            induction_bend_dpt_report_no: null,
+            induction_bend_dpt_date: null,
+
+            fitup_date: fitupDate,
+            welder_no: j.welderNo,
+            wps_no: j.wpsNo,
+            weld_inch_dia: j.inchDia,
+            weld_visual_report_no: reportNo,
+            visual_date: visualDate,
+
+            dpt_percentage: finalDpt,
+            dpt_report_no: null,
+            dpt_date: null,
+            dpt_lot_no: null,
+
+            rt_percentage: finalRt,
+            rt_report_no: null,
+            rt_date: null,
+            xr_no: null,
+            accepted_rejected: null,
+            rt_lot_no: null,
+
+            rf_pad_test_report_no: null,
+            rf_pad_test_date: null,
+
+            pwht_report_no: null,
+            pwht_date: null,
+
+            ndt_clearance: null,
+            fd_date: null,
+            shift_dc_no: null,
+
+            remarks: verifiedSpoolData.Remarks || null
+          };
+        });
+
+        const { error: insertErr } = await db.from('lhs_entries').insert(rowsToInsert);
+        if (insertErr) throw insertErr;
+
+        alert(`✅ સફળતાપૂર્વક ${rowsToInsert.length} જોઈન્ટ્સ lhs_entries ટેબલમાં સેવ થઈ ગયા!`);
+        handleChangeSpool();
+      } catch (err) {
+        console.error(err);
+        alert('❌ સેવ કરવામાં ભૂલ આવી: ' + err.message);
+      } finally {
+        btnSave.innerText = "💾 SAVE";
+        btnSave.disabled = false;
+      }
+    }
+
+    function handleChangeSpool() {
+      verifiedSpoolData = null;
+      existingJoints = [];
+      queuedJoints = [];
+      isReportNoAutoFetched = false;
+
+      document.getElementById('spoolNoInput').disabled = false;
+      document.getElementById('spoolNoInput').style.background = "#fff";
+      document.getElementById('spoolNoInput').value = "";
+      document.getElementById('spoolDropdown').style.display = 'none';
+
+      // 🟢 Drawing No Input પણ રીસેટ કરવું
+      if (document.getElementById('drawingNoInput')) {
+        document.getElementById('drawingNoInput').disabled = false;
+        document.getElementById('drawingNoInput').style.background = "#fff";
+        document.getElementById('drawingNoInput').value = "";
+        document.getElementById('drawingDropdown').style.display = 'none';
+      }
+
+      document.getElementById('lookupStatus').innerText = "";
+      document.getElementById('btnVerifySpool').style.display = 'inline-block';
+      document.getElementById('btnChangeSpool').style.display = 'none';
+      document.getElementById('verifiedSection').style.display = 'none';
+
+      document.getElementById('fitupDate').value = "";
+      document.getElementById('visualDate').value = "";
+      document.getElementById('reportNoInput').value = "";
+      document.getElementById('rtPercentage').value = "";
+      document.getElementById('dptPercentage').value = "";
+      renderQueuedJoints();
+      document.getElementById('spoolNoInput').focus();
+    }
+  </script>
+</body>
+</html>
