@@ -1,0 +1,889 @@
+﻿<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Material SAP Code Console | Admin</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --navy: #0f172a;
+      --card-bg: #ffffff;
+      --bg: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Strict 90 Degree Square Corners on all buttons, inputs, selects, tables, cards & modals */
+    button, a, input, select, textarea, table, th, td, span,
+    .top-navbar, .card, .master-table-container, #excelFilterPopup,
+    .popup-search, .popup-options-list, .modal-card {
+      border-radius: 0px !important;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-navbar {
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      color: white;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .navbar-left {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .navbar-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .navbar-right {
+      flex-shrink: 0;
+    }
+
+    .top-search-input {
+      padding: 6px 10px;
+      width: 190px;
+      font-size: 12.5px;
+      border: 1px solid #94a3b8;
+      border-radius: 0px !important;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+    }
+    .top-search-input:focus {
+      border-color: #38bdf8;
+    }
+
+    .btn-back {
+      background: #ffffff;
+      color: var(--navy);
+      border: 1px solid #cbd5e1;
+      border-radius: 0px !important;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-back:hover { background: #f1f5f9; color: var(--primary); }
+
+    .container {
+      width: 100%;
+      padding: 10px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      padding: 10px;
+      border-radius: 0px !important;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .btn-action {
+      color: white;
+      border: none;
+      border-radius: 0px !important;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .btn-action:hover { opacity: 0.92; }
+
+    .master-table-container {
+      overflow: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 0px !important;
+      flex: 1;
+      min-height: 0;
+    }
+
+    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; text-align: left; border-radius: 0px !important; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; white-space: nowrap; background-color: #fff; border-radius: 0px !important; }
+    th { background-color: #0f766e; color: white; font-weight: 700; position: sticky; top: 0; z-index: 5; }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+
+    .header-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .filter-btn-icon {
+      background: #0f766e;
+      color: #fff;
+      border: 1px solid #5eead4;
+      border-radius: 0px !important;
+      padding: 2px 6px;
+      font-size: 10.5px;
+      cursor: pointer;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-btn-icon:hover { background: #115e59; }
+    .filter-btn-icon.active { background: #f59e0b; color: #000; border-color: #d97706; font-weight: bold; }
+
+    #excelFilterPopup {
+      position: absolute;
+      display: none;
+      z-index: 1000;
+      background: #ffffff;
+      border: 1.5px solid #0d9488;
+      border-radius: 0px !important;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      width: 260px;
+      padding: 12px;
+    }
+    .popup-search { width: 100%; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 0px !important; font-size: 12.5px; box-sizing: border-box; margin-bottom: 8px; }
+    .popup-options-list { max-height: 170px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 0px !important; padding: 6px; margin-bottom: 10px; background: #fafafa; }
+    .popup-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #1e293b; padding: 4px 2px; }
+    .popup-item input[type="checkbox"] { width: 14px; height: 14px; margin: 0; cursor: pointer; }
+    .popup-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .popup-btn-ok { background: #0f766e; color: white; border: none; border-radius: 0px !important; padding: 6px 14px; font-size: 12px; font-weight: bold; cursor: pointer; flex: 1; }
+    .popup-btn-clear { background: #64748b; color: white; border: none; border-radius: 0px !important; padding: 6px 14px; font-size: 12px; font-weight: bold; cursor: pointer; flex: 1; }
+
+    /* ADD SAP CODE MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #ffffff;
+      border: 1.5px solid #0f766e;
+      border-radius: 0px !important;
+      width: 100%;
+      max-width: 1120px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .modal-input, .modal-select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #94a3b8;
+      border-radius: 0px !important;
+      font-size: 12.5px;
+      outline: none;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .modal-input:focus, .modal-select:focus {
+      border-color: #0d9488;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER WITH CONTROLS BETWEEN TITLE AND BACK BUTTON -->
+  <div class="top-navbar">
+    <div class="navbar-left">
+      <span>📦 MATERIAL SAP CODE CONSOLE (ADMIN)</span>
+    </div>
+
+    <div class="navbar-center">
+      <input type="text" id="searchInput" class="top-search-input" placeholder="Search SAP Code..." oninput="applyFilters()">
+      <button type="button" class="btn-action" style="background:#64748b;" onclick="clearAllFilters()">🔄 Clear Filters</button>
+      <button type="button" class="btn-action" style="background:#0d9488;" onclick="downloadExcel()">📥 Download Excel</button>
+      <button type="button" class="btn-action" style="background:#15803d;" onclick="document.getElementById('fileInput').click()">📤 Upload & Update</button>
+      <input type="file" id="fileInput" accept=".xlsx, .xls" style="display:none;" onchange="uploadAndApplyExcel(event)">
+      <button type="button" class="btn-action" style="background:#0284c7;" onclick="openAddSapModal()">➕ Add SAP Code</button>
+      <button type="button" id="btnToggleEditMode" class="btn-action" style="background:#f59e0b; color:#0f172a;" onclick="toggleEditMode()">✏️ Edit</button>
+    </div>
+
+    <div class="navbar-right">
+      <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="master-table-container" id="masterTableContainer">
+        <table>
+          <thead>
+            <tr id="tableHeaderRow"></tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="10" style="text-align:center; padding:20px;">⏳ Loading SAP Codes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD SAP CODE POP-UP TABLE MODAL -->
+  <div id="addSapModal" class="modal-overlay" onclick="closeAddSapModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="sapModalTitle">➕ ADD SAP CODE</h3>
+        <button type="button" onclick="closeAddSapModal()" style="background:#ef4444; color:#fff; border:none; padding:5px 12px; font-weight:bold; font-size:12.5px; cursor:pointer;">✕ Close</button>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px; text-align:center;" id="sapModalIdColHeader">id (Auto)</th>
+              <th style="min-width:140px;">MAT_SAP_CODE</th>
+              <th style="min-width:130px;">type</th>
+              <th style="min-width:95px;">Size_1</th>
+              <th style="min-width:95px;">Size_2</th>
+              <th style="min-width:105px;">Unit</th>
+              <th style="min-width:260px;">MAT_Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="text-align:center; font-weight:800; color:#0f766e;" id="addSapAutoId">-</td>
+              <td><input type="text" id="addMatSapCode" class="modal-input" placeholder="e.g. 7430052303" autocomplete="off"></td>
+              <td>
+                <select id="addType" class="modal-select">
+                  <option value="">-- Select Type --</option>
+                  <option value="PIPE">PIPE</option>
+                  <option value="FITTINGS">FITTINGS</option>
+                </select>
+              </td>
+              <td><input type="text" id="addSize1" class="modal-input" placeholder="e.g. 14" autocomplete="off"></td>
+              <td><input type="text" id="addSize2" class="modal-input" placeholder="e.g. S-STD" autocomplete="off"></td>
+              <td>
+                <select id="addUnit" class="modal-select">
+                  <option value="">-- Select Unit --</option>
+                  <option value="Mtr">Mtr</option>
+                  <option value="EA">EA</option>
+                </select>
+              </td>
+              <td><input type="text" id="addMatDescription" class="modal-input" placeholder="Enter material description..." autocomplete="off"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-action" style="background:#64748b;" onclick="closeAddSapModal()">Cancel</button>
+        <button type="button" id="btnSaveAddSap" class="btn-action" style="background:#16a34a;" onclick="submitAddSapCode()">💾 Save SAP Code</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="excelFilterPopup">
+    <input type="text" id="popupSearchInput" class="popup-search" placeholder="Search..." oninput="onPopupSearch(this.value)">
+    <div class="popup-item" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin-bottom: 4px;">
+      <input type="checkbox" id="popupSelectAll" onchange="togglePopupSelectAll(this.checked)">
+      <label for="popupSelectAll" style="font-size: 12px; font-weight: bold; margin: 0; cursor: pointer;">(Select All)</label>
+    </div>
+    <div id="popupOptionsList" class="popup-options-list"></div>
+    <div class="popup-actions">
+      <button type="button" class="popup-btn-ok" onclick="applyPopupFilter()">OK</button>
+      <button type="button" class="popup-btn-clear" onclick="clearCurrentPopupFilter()">Clear</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // 🟢 નવી 'type' કૉલમ ઉમેરાયેલી છે
+    const SAP_CODE_COLS = [
+      { key: 'MAT_SAP_CODE', label: 'MAT_SAP_CODE' },
+      { key: 'type', label: 'type' },
+      { key: 'Size_1', label: 'Size_1' },
+      { key: 'Size_2', label: 'Size_2' },
+      { key: 'Unit', label: 'Unit' },
+      { key: 'MAT_Description', label: 'MAT_Description' }
+    ];
+
+    let sapCodeCache = [];
+    let activeDisplayRows = [];
+    let columnFilters = {};
+    let currentPopupContext = { colKey: '', allValues: [] };
+    let isEditMode = false;
+    let editingRowId = null;
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const btn = document.getElementById('btnToggleEditMode');
+      if (isEditMode) {
+        btn.innerText = '✅ Done Edit';
+        btn.style.background = '#dc2626';
+        btn.style.color = '#ffffff';
+      } else {
+        btn.innerText = '✏️ Edit';
+        btn.style.background = '#f59e0b';
+        btn.style.color = '#0f172a';
+      }
+      buildHeader();
+      renderTable();
+    }
+
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      if (user.username !== 'admin') {
+        alert("⚠️ માત્ર Admin પાસે જ આ પેજ જોવાની પરમિશન છે!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      return true;
+    }
+
+    function buildHeader() {
+      const tr = document.getElementById('tableHeaderRow');
+      tr.innerHTML = `
+        <th style="width:70px;">
+          <div class="header-cell">
+            <span>id</span>
+            <button class="filter-btn-icon ${columnFilters['id'] ? 'active' : ''}" onclick="openExcelFilter(event, 'id')">🔽</button>
+          </div>
+        </th>
+        ${SAP_CODE_COLS.map(c => `
+          <th>
+            <div class="header-cell">
+              <span>${c.key}</span>
+              <button class="filter-btn-icon ${columnFilters[c.key] ? 'active' : ''}" onclick="openExcelFilter(event, '${c.key}')">🔽</button>
+            </div>
+          </th>
+        `).join('')}
+        ${isEditMode ? '<th style="width:140px; text-align:center;">Action</th>' : ''}
+      `;
+    }
+
+    async function loadData() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px;">⏳ Loading Sap Code Table...</td></tr>`;
+
+      let allRows = [];
+      let from = 0;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await db.from('Sap_code').select('*').order('id', { ascending: true }).range(from, from + 999);
+        if (error) {
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:red; padding:15px;">Error: ${error.message}</td></tr>`;
+          return;
+        }
+        if (data && data.length > 0) {
+          allRows = allRows.concat(data);
+          from += 1000;
+          if (data.length < 1000) hasMore = false;
+        } else {
+          hasMore = false;
+        }
+      }
+
+      sapCodeCache = allRows;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const term = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      activeDisplayRows = sapCodeCache.filter(r => {
+        if (term) {
+          const matchSearch = SAP_CODE_COLS.some(c => String(r[c.key] || '').toLowerCase().includes(term)) || String(r.id).includes(term);
+          if (!matchSearch) return false;
+        }
+
+        for (const [colKey, allowedSet] of Object.entries(columnFilters)) {
+          let val = r[colKey] !== undefined ? r[colKey] : '';
+          val = String(val === null ? '' : val).trim();
+          const displayVal = val === '' ? '(Blank)' : val;
+          if (!allowedSet.has(displayVal)) return false;
+        }
+        return true;
+      });
+
+      buildHeader();
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      if (activeDisplayRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:15px; color:#64748b;">No records found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = activeDisplayRows.map(r => {
+        const typeBadge = r.type === 'PIPE' 
+          ? `<span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:0px; font-weight:bold;">PIPE</span>`
+          : (r.type === 'FITTINGS' 
+              ? `<span style="background:#fef3c7; color:#b45309; padding:2px 8px; border-radius:0px; font-weight:bold;">FITTINGS</span>` 
+              : (r.type || '-'));
+
+        return `
+          <tr>
+            <td style="text-align:center; font-weight:bold; color:#0f766e;">${r.id}</td>
+            <td><b>${r.MAT_SAP_CODE || '-'}</b></td>
+            <td>${typeBadge}</td>
+            <td>${r.Size_1 !== null && r.Size_1 !== undefined ? r.Size_1 : '-'}</td>
+            <td>${r.Size_2 !== null && r.Size_2 !== undefined ? r.Size_2 : '-'}</td>
+            <td>${r.Unit !== null && r.Unit !== undefined ? r.Unit : '-'}</td>
+            <td>${r.MAT_Description !== null && r.MAT_Description !== undefined ? r.MAT_Description : '-'}</td>
+            ${isEditMode ? `
+              <td style="text-align:center;">
+                <div style="display:inline-flex; gap:6px;">
+                  <button type="button" class="btn-action" style="background:#0284c7; padding:4px 9px; font-size:11.5px;" onclick="openEditSapModal(${Number(r.id)})">✏️ Edit</button>
+                  <button type="button" class="btn-action" style="background:#dc2626; padding:4px 9px; font-size:11.5px;" onclick="deleteSapRow(${Number(r.id)})">🗑️ Delete</button>
+                </div>
+              </td>
+            ` : ''}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* -------------------------------------------------------------
+       ADD / EDIT / DELETE SAP CODE MODAL CONTROLLER
+    -------------------------------------------------------------- */
+    function setSelectValueSafely(selectId, rawVal) {
+      const sel = document.getElementById(selectId);
+      const val = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
+      if (!val) { sel.value = ''; return; }
+      const match = Array.from(sel.options).find(o => o.value.toLowerCase() === val.toLowerCase());
+      if (match) {
+        sel.value = match.value;
+      } else {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.text = val;
+        sel.add(opt);
+        sel.value = val;
+      }
+    }
+
+    function openAddSapModal() {
+      editingRowId = null;
+      const nextId = sapCodeCache.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0) + 1;
+      document.getElementById('sapModalTitle').innerText = '➕ ADD SAP CODE';
+      document.getElementById('sapModalIdColHeader').innerText = 'id (Auto)';
+      document.getElementById('btnSaveAddSap').innerText = '💾 Save SAP Code';
+      document.getElementById('addSapAutoId').innerText = nextId;
+      document.getElementById('addMatSapCode').value = '';
+      document.getElementById('addType').value = '';
+      document.getElementById('addSize1').value = '';
+      document.getElementById('addSize2').value = '';
+      document.getElementById('addUnit').value = '';
+      document.getElementById('addMatDescription').value = '';
+      document.getElementById('addSapModal').style.display = 'flex';
+      document.getElementById('addMatSapCode').focus();
+    }
+
+    function openEditSapModal(rowId) {
+      const row = sapCodeCache.find(r => Number(r.id) === Number(rowId));
+      if (!row) return alert('❌ રેકોર્ડ મળ્યો નથી!');
+
+      editingRowId = Number(row.id);
+      document.getElementById('sapModalTitle').innerText = `✏️ EDIT SAP CODE (ID: ${editingRowId})`;
+      document.getElementById('sapModalIdColHeader').innerText = 'id';
+      document.getElementById('btnSaveAddSap').innerText = '💾 Update SAP Code';
+      document.getElementById('addSapAutoId').innerText = editingRowId;
+      document.getElementById('addMatSapCode').value = row.MAT_SAP_CODE || '';
+      setSelectValueSafely('addType', row.type);
+      document.getElementById('addSize1').value = (row.Size_1 !== null && row.Size_1 !== undefined) ? row.Size_1 : '';
+      document.getElementById('addSize2').value = (row.Size_2 !== null && row.Size_2 !== undefined) ? row.Size_2 : '';
+      setSelectValueSafely('addUnit', row.Unit);
+      document.getElementById('addMatDescription').value = (row.MAT_Description !== null && row.MAT_Description !== undefined) ? row.MAT_Description : '';
+      document.getElementById('addSapModal').style.display = 'flex';
+      document.getElementById('addMatSapCode').focus();
+    }
+
+    function closeAddSapModal() {
+      document.getElementById('addSapModal').style.display = 'none';
+      editingRowId = null;
+    }
+
+    async function deleteSapRow(rowId) {
+      const row = sapCodeCache.find(r => Number(r.id) === Number(rowId));
+      const sapLabel = row ? (row.MAT_SAP_CODE || '-') : rowId;
+      if (!confirm(`⚠️ શું તમે ખરેખર ID ${rowId} (SAP Code: ${sapLabel}) કાયમ માટે ડિલીટ કરવા માંગો છો?`)) return;
+
+      try {
+        const { error } = await db.from('Sap_code').delete().eq('id', rowId);
+        if (error) throw error;
+        alert(`🗑️ ID ${rowId} (SAP Code: ${sapLabel}) સફળતાપૂર્વક ડિલીટ થઈ ગયો!`);
+        await loadData();
+      } catch (err) {
+        alert('❌ ડિલીટ કરવામાં ભૂલ: ' + err.message);
+      }
+    }
+
+    async function submitAddSapCode() {
+      const matSapCode = document.getElementById('addMatSapCode').value.trim();
+      const typeVal = document.getElementById('addType').value.trim().toUpperCase();
+      const size1Val = document.getElementById('addSize1').value.trim();
+      const size2Val = document.getElementById('addSize2').value.trim();
+      const unitVal = document.getElementById('addUnit').value.trim();
+      const matDescVal = document.getElementById('addMatDescription').value.trim();
+
+      if (!matSapCode) return alert('⚠️ કૃપા કરીને MAT_SAP_CODE દાખલ કરો!');
+      if (!typeVal) return alert('⚠️ કૃપા કરીને type (PIPE અથવા FITTINGS) પસંદ કરો!');
+      if (!unitVal) return alert('⚠️ કૃપા કરીને Unit (Mtr અથવા EA) પસંદ કરો!');
+      if (!matDescVal) return alert('⚠️ કૃપા કરીને MAT_Description દાખલ કરો!');
+
+      const isDup = sapCodeCache.some(r =>
+        Number(r.id) !== Number(editingRowId) &&
+        String(r.MAT_SAP_CODE || '').trim().toUpperCase() === matSapCode.toUpperCase()
+      );
+      if (isDup && !confirm(`⚠️ MAT_SAP_CODE "${matSapCode}" પહેલેથી જ ટેબલમાં છે! શું તમારે આગળ વધવું છે?`)) {
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveAddSap');
+      const isEditing = editingRowId !== null;
+      btn.innerText = isEditing ? '⏳ Updating...' : '⏳ Saving...';
+      btn.disabled = true;
+
+      try {
+        const basePayload = {
+          MAT_SAP_CODE: matSapCode,
+          type: typeVal,
+          Size_1: size1Val === '' ? null : size1Val,
+          Size_2: size2Val === '' ? null : size2Val,
+          Unit: unitVal,
+          MAT_Description: matDescVal
+        };
+
+        if (isEditing) {
+          const { error: updErr } = await db.from('Sap_code').update(basePayload).eq('id', editingRowId);
+          if (updErr) throw updErr;
+
+          alert(`✅ SAP Code (ID: ${editingRowId}) સફળતાપૂર્વક અપડેટ થઈ ગયો!`);
+          closeAddSapModal();
+          await loadData();
+        } else {
+          const { data: maxRows, error: maxErr } = await db
+            .from('Sap_code')
+            .select('id')
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (maxErr) throw maxErr;
+
+          const dbMaxId = (maxRows && maxRows.length > 0) ? (Number(maxRows[0].id) || 0) : 0;
+          const cacheMaxId = sapCodeCache.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0);
+          const nextId = Math.max(dbMaxId, cacheMaxId) + 1;
+
+          let { error: insErr } = await db.from('Sap_code').insert([{ id: nextId, ...basePayload }]);
+          if (insErr && /identity|cannot insert/i.test(insErr.message || '')) {
+            ({ error: insErr } = await db.from('Sap_code').insert([basePayload]));
+          }
+          if (insErr) throw insErr;
+
+          alert(`✅ નવો SAP Code સફળતાપૂર્વક સેવ થઈ ગયો!`);
+          closeAddSapModal();
+          columnFilters = {};
+          document.getElementById('searchInput').value = '';
+          await loadData();
+
+          const tableWrap = document.getElementById('masterTableContainer');
+          if (tableWrap) tableWrap.scrollTop = tableWrap.scrollHeight;
+        }
+      } catch (err) {
+        alert('❌ સેવ/અપડેટ કરવામાં ભૂલ: ' + err.message);
+      } finally {
+        btn.innerText = editingRowId !== null ? '💾 Update SAP Code' : '💾 Save SAP Code';
+        btn.disabled = false;
+      }
+    }
+
+    function clearAllFilters() {
+      columnFilters = {};
+      document.getElementById('searchInput').value = '';
+      applyFilters();
+    }
+
+    function openExcelFilter(e, colKey) {
+      e.stopPropagation();
+      const popup = document.getElementById('excelFilterPopup');
+      const rect = e.target.getBoundingClientRect();
+      let top = rect.bottom + window.scrollY + 6;
+      let left = rect.left + window.scrollX - 100;
+      if (left + 270 > window.innerWidth) left = window.innerWidth - 280;
+      if (left < 10) left = 10;
+
+      popup.style.top = `${top}px`;
+      popup.style.left = `${left}px`;
+      popup.style.display = 'block';
+
+      currentPopupContext.colKey = colKey;
+
+      const sourceRows = sapCodeCache.filter(r => {
+        for (const [filterCol, allowedSet] of Object.entries(columnFilters)) {
+          if (filterCol === colKey) continue;
+          let val = r[filterCol] !== undefined ? r[filterCol] : '';
+          val = String(val === null ? '' : val).trim();
+          const displayVal = val === '' ? '(Blank)' : val;
+          if (!allowedSet.has(displayVal)) return false;
+        }
+        return true;
+      });
+
+      const valueMap = new Map();
+      sourceRows.forEach(r => {
+        let val = r[colKey] !== undefined ? r[colKey] : '';
+        val = String(val === null ? '' : val).trim();
+        const displayVal = val === '' ? '(Blank)' : val;
+        valueMap.set(displayVal, (valueMap.get(displayVal) || 0) + 1);
+      });
+
+      const distinctSorted = Array.from(valueMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+      currentPopupContext.allValues = distinctSorted;
+
+      const currentSelectedSet = columnFilters[colKey] || null;
+      document.getElementById('popupSearchInput').value = '';
+      renderPopupCheckboxes(distinctSorted, currentSelectedSet);
+    }
+
+    function renderPopupCheckboxes(items, selectedSet) {
+      const container = document.getElementById('popupOptionsList');
+      container.innerHTML = items.map(([val, count], idx) => {
+        const isChecked = selectedSet === null || selectedSet.has(val);
+        return `
+          <div class="popup-item">
+            <input type="checkbox" id="chk_opt_${idx}" value="${escapeHtml(val)}" ${isChecked ? 'checked' : ''}>
+            <label for="chk_opt_${idx}" style="cursor:pointer; font-size:12px; margin:0;">${escapeHtml(val)} <span style="color:#64748b;">(${count})</span></label>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('popupSelectAll').checked = items.every(([val]) => selectedSet === null || selectedSet.has(val));
+    }
+
+    function onPopupSearch(term) {
+      const q = term.toLowerCase().trim();
+      const filtered = currentPopupContext.allValues.filter(([val]) => val.toLowerCase().includes(q));
+      const currentSelectedSet = columnFilters[currentPopupContext.colKey] || null;
+      renderPopupCheckboxes(filtered, currentSelectedSet);
+    }
+
+    function togglePopupSelectAll(checked) {
+      document.querySelectorAll('#popupOptionsList input[type="checkbox"]').forEach(chk => { chk.checked = checked; });
+    }
+
+    function applyPopupFilter() {
+      const selected = new Set();
+      document.querySelectorAll('#popupOptionsList input[type="checkbox"]').forEach(c => { if (c.checked) selected.add(c.value); });
+      const { colKey, allValues } = currentPopupContext;
+
+      if (selected.size === allValues.length) delete columnFilters[colKey];
+      else columnFilters[colKey] = selected;
+
+      closeExcelPopup();
+      applyFilters();
+    }
+
+    function clearCurrentPopupFilter() {
+      delete columnFilters[currentPopupContext.colKey];
+      closeExcelPopup();
+      applyFilters();
+    }
+
+    function closeExcelPopup() {
+      document.getElementById('excelFilterPopup').style.display = 'none';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('click', (e) => {
+      const popup = document.getElementById('excelFilterPopup');
+      if (popup && popup.style.display === 'block' && !popup.contains(e.target) && !e.target.classList.contains('filter-btn-icon')) {
+        closeExcelPopup();
+      }
+    });
+
+    async function downloadExcel() {
+      if (!activeDisplayRows || activeDisplayRows.length === 0) return alert("⚠️ ડાઉનલોડ કરવા માટે કોઈ ડેટા નથી!");
+      const headers = ["id", ...SAP_CODE_COLS.map(c => c.key)];
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Sap_code', { views: [{ showGridLines: true }] });
+
+      const headerRow = worksheet.addRow(headers);
+      headerRow.height = 26;
+      headerRow.eachCell((cell) => {
+        cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF000000' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9EAD3' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+
+      activeDisplayRows.forEach(r => {
+        worksheet.addRow([r.id, ...SAP_CODE_COLS.map(c => r[c.key] ?? '')]);
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Sap_code_${new Date().toISOString().split('T')[0]}.xlsx`;
+      link.click();
+    }
+
+    async function uploadAndApplyExcel(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const workbook = new ExcelJS.Workbook();
+          await workbook.xlsx.load(e.target.result);
+          const worksheet = workbook.worksheets[0];
+          const rows = [];
+          const headers = [];
+
+          worksheet.eachRow((row, rowNumber) => {
+            if (rowNumber === 1) {
+              row.eachCell((cell, colNumber) => { headers[colNumber] = String(cell.value || '').trim(); });
+            } else {
+              const rowObj = {};
+              row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                const h = headers[colNumber];
+                if (h) rowObj[h] = cell.value;
+              });
+              if (Object.keys(rowObj).length > 0) rows.push(rowObj);
+            }
+          });
+
+          if (rows.length === 0) return alert("ફાઈલમાં કોઈ ડેટા મળ્યો નથી!");
+
+          const hasId = rows[0].hasOwnProperty('id') || rows[0].hasOwnProperty('ID');
+          if (!hasId) return alert("❌ ભૂલ: Excel ફાઈલમાં 'id' કૉલમ હોવી ફરજિયાત છે!");
+
+          if (!confirm(`શું તમે ખરેખર ${rows.length} રેકોર્ડ્સ Sap_code Database માં અપડેટ કરવા માંગો છો?`)) return;
+
+          const batchSize = 50;
+          let updatedCount = 0;
+
+          for (let i = 0; i < rows.length; i += batchSize) {
+            const batch = rows.slice(i, i + batchSize).map(r => {
+              const rowId = r.id !== undefined ? r.id : r.ID;
+              const cleanObj = { id: rowId };
+
+              SAP_CODE_COLS.forEach(c => {
+                let rawVal = r[c.key] !== undefined ? r[c.key] : r[c.label];
+                if (c.key === 'type' && rawVal) {
+                  cleanObj[c.key] = String(rawVal).trim().toUpperCase(); // 'PIPE' or 'FITTINGS'
+                } else {
+                  cleanObj[c.key] = (rawVal === '' || rawVal === undefined || rawVal === 'null' || rawVal === null) ? null : String(rawVal).trim();
+                }
+              });
+              return cleanObj;
+            });
+
+            const { error } = await db.from('Sap_code').upsert(batch, { onConflict: 'id' });
+            if (error) throw error;
+            updatedCount += batch.length;
+          }
+
+          alert(`🎉 સફળતાપૂર્વક ${updatedCount} રેકોર્ડ્સ Sap_code માં અપડેટ થઈ ગયા!`);
+          event.target.value = '';
+          await loadData();
+        } catch (err) {
+          alert("અપડેટ કરવામાં ભૂલ: " + err.message);
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (verifyAdminAccess()) {
+        buildHeader();
+        loadData();
+      }
+    });
+  </script>
+</body>
+</html>
+
