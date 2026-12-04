@@ -1,0 +1,1205 @@
+﻿<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add New Data Console | Piping Console</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+  <style>
+    :root {
+      --navy: #0b1329;
+      --card-bg: #ffffff;
+      --border: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --green: #15803d;
+      --amber: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f8fafc; color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Strict 90 Degree Square Corners on all buttons, cards, step boxes, inputs & tables */
+    button, a, input, select, textarea, table, th, td, span,
+    .top-navbar, .btn-back, .option-card-btn, .option-icon-box,
+    .console-card, .step-box, .step-badge, .btn-action, .custom-file-input {
+      border-radius: 0px !important;
+    }
+
+    /* TOP NAVBAR */
+    .top-navbar {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .top-navbar-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .navbar-center-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      background: #ffffff;
+      color: var(--navy);
+      border: 1px solid #cbd5e1;
+      border-radius: 0px !important;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .btn-back:hover { background: #f1f5f9; color: var(--primary); }
+
+    /* WORKSPACE */
+    .full-workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      box-sizing: border-box;
+    }
+
+    /* CARDS */
+    .console-card {
+      background: #ffffff;
+      border-radius: 0px !important;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    /* TOP OPTION BUTTONS */
+    .option-card-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1.5px solid #334155;
+      border-radius: 0px !important;
+      padding: 7px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .option-card-btn:hover {
+      background: #334155;
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+    .option-card-btn.active {
+      border-color: #38bdf8;
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    /* WORKFLOW STEPS GRID */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .step-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 0px !important;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .step-badge {
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 0px !important;
+    }
+
+    .btn-action {
+      width: 100%;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 0px !important;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-download { background: #2563eb; color: #ffffff; }
+    .btn-download:hover { background: #1d4ed8; }
+
+    .btn-upload { background: #15803d; color: #ffffff; }
+    .btn-upload:hover { background: #166534; }
+    .btn-upload:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .custom-file-input {
+      width: 100%;
+      padding: 10px;
+      background: #ffffff;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 0px !important;
+      font-size: 12px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVBAR WITH 3 OPTION BUTTONS BETWEEN TITLE AND ADMIN/BACK -->
+  <header class="top-navbar">
+    <div class="top-navbar-title">
+      <span>➕</span>
+      <span>ADD NEW DATA CONSOLE</span>
+    </div>
+
+    <div class="navbar-center-tabs">
+      <button type="button" class="option-card-btn active" id="btnOptDrawing" onclick="selectOption('drawing')">
+        <span>📋</span>
+        <span>1. Add New Drawing</span>
+      </button>
+
+      <button type="button" class="option-card-btn" id="btnOptDcc" onclick="selectOption('dcc')">
+        <span>📄</span>
+        <span>2. Update DCC</span>
+      </button>
+
+      <button type="button" class="option-card-btn" id="btnOptBill" onclick="selectOption('bill')">
+        <span>🧾</span>
+        <span>3. Update BILL</span>
+      </button>
+    </div>
+
+    <div class="navbar-right">
+      <span id="adminSessionTag" style="font-size:12px; color:#94a3b8; font-weight:bold; white-space:nowrap;"></span>
+      <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="full-workspace">
+
+    <!-- 2. ADD NEW DRAWING PANEL -->
+    <div class="console-card" id="drawingPanel">
+      <div class="section-title">
+        <span>📋</span>
+        <span>Add New Drawing & Spool Master Workflow</span>
+      </div>
+
+      <!-- 2 STEPS -->
+      <div class="steps-grid">
+        <!-- STEP 1 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge">STEP 1</span>
+            <span>Download Excel Template</span>
+          </div>
+          <button type="button" class="btn-action btn-download" onclick="downloadSampleDrawingExcel()">
+            <span>📥</span> <span>Sample Download Excel</span>
+          </button>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge" style="background:#15803d;">STEP 2</span>
+            <span>Upload & Update New Drawing</span>
+          </div>
+          <div>
+            <input type="file" id="inputNewDrawingExcel" class="custom-file-input" accept=".xlsx, .xls">
+            <button type="button" id="btnUploadDrawing" class="btn-action btn-upload" onclick="processNewDrawingUpload()">
+              <span>📤</span> <span>Update New Drawing</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. UPDATE DCC (TRANSMITTAL) PANEL -->
+    <div class="console-card" id="dccPanel" style="display:none;">
+      <div class="section-title">
+        <span>📄</span>
+        <span>Update DCC (Transmittal No & Transmittal Date by Drawing No)</span>
+      </div>
+
+      <div class="steps-grid">
+        <!-- STEP 1 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge">STEP 1</span>
+            <span>Download Excel Template</span>
+          </div>
+          <button type="button" class="btn-action btn-download" onclick="downloadDccTemplateExcel()">
+            <span>📥</span> <span>Download Excel Template</span>
+          </button>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge" style="background:#15803d;">STEP 2</span>
+            <span>Upload & Update Transmittal</span>
+          </div>
+          <div>
+            <input type="file" id="inputDccExcel" class="custom-file-input" accept=".xlsx, .xls">
+            <button type="button" id="btnUploadDcc" class="btn-action btn-upload" onclick="processDccTransmittalUpload()">
+              <span>📤</span> <span>Upload & Update Transmittal</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALREADY FILLED ERROR BOX -->
+      <div id="dccErrorBox" style="display:none; margin-top:18px; background:#fef2f2; border:1.5px solid #fca5a5; padding:14px 16px; color:#991b1b;">
+        <div style="font-size:14px; font-weight:800; margin-bottom:6px;" id="dccErrorTitle">⚠️ Duplicate / Already Filled Error</div>
+        <div style="font-size:13px; margin-bottom:10px;" id="dccErrorMsg"></div>
+        <div style="max-height:240px; overflow:auto; background:#ffffff; border:1px solid #fecaca;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px; text-align:left;">
+            <thead>
+              <tr style="background:#991b1b; color:#ffffff;">
+                <th style="padding:7px 10px; border:1px solid #fca5a5; width:60px;">Sr.</th>
+                <th style="padding:7px 10px; border:1px solid #fca5a5;">Drawing_no (Already Filled)</th>
+                <th style="padding:7px 10px; border:1px solid #fca5a5;">Existing Transmittal_No</th>
+                <th style="padding:7px 10px; border:1px solid #fca5a5;">Existing Transmittal_date</th>
+              </tr>
+            </thead>
+            <tbody id="dccErrorTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUCCESS BOX -->
+      <div id="dccSuccessBox" style="display:none; margin-top:18px; background:#f0fdf4; border:1.5px solid #86efac; padding:12px 16px; color:#166534; font-size:13px; font-weight:700;"></div>
+    </div>
+
+    <!-- 4. UPDATE BILL PANEL -->
+    <div class="console-card" id="billPanel" style="display:none;">
+      <div class="section-title">
+        <span>🧾</span>
+        <span>Update BILL (Fill Bill by Drawing No)</span>
+      </div>
+
+      <div class="steps-grid">
+        <!-- STEP 1 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge">STEP 1</span>
+            <span>Download Excel Template</span>
+          </div>
+          <button type="button" class="btn-action btn-download" onclick="downloadBillTemplateExcel()">
+            <span>📥</span> <span>Download Excel Template</span>
+          </button>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step-box">
+          <div class="step-header">
+            <span class="step-badge" style="background:#15803d;">STEP 2</span>
+            <span>Upload & Update BILL</span>
+          </div>
+          <div>
+            <input type="file" id="inputBillExcel" class="custom-file-input" accept=".xlsx, .xls">
+            <button type="button" id="btnUploadBill" class="btn-action btn-upload" onclick="processBillUpload()">
+              <span>📤</span> <span>Upload & Update BILL</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALREADY FILLED BILL ERROR BOX -->
+      <div id="billErrorBox" style="display:none; margin-top:18px; background:#fef2f2; border:1.5px solid #fca5a5; padding:14px 16px; color:#991b1b;">
+        <div style="font-size:14px; font-weight:800; margin-bottom:6px;" id="billErrorTitle">⚠️ Duplicate / Already Filled Error</div>
+        <div style="font-size:13px; margin-bottom:10px;" id="billErrorMsg"></div>
+        <div style="max-height:240px; overflow:auto; background:#ffffff; border:1px solid #fecaca;">
+          <table style="width:100%; border-collapse:collapse; font-size:12.5px; text-align:left;">
+            <thead>
+              <tr style="background:#991b1b; color:#ffffff;">
+                <th style="padding:7px 10px; border:1px solid #fca5a5; width:60px;">Sr.</th>
+                <th style="padding:7px 10px; border:1px solid #fca5a5;">Drawing_no (Already Filled)</th>
+                <th style="padding:7px 10px; border:1px solid #fca5a5;">Existing Bill</th>
+              </tr>
+            </thead>
+            <tbody id="billErrorTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUCCESS BOX -->
+      <div id="billSuccessBox" style="display:none; margin-top:18px; background:#f0fdf4; border:1.5px solid #86efac; padding:12px 16px; color:#166534; font-size:13px; font-weight:700;"></div>
+    </div>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      currentUser = JSON.parse(sessionData);
+      if (currentUser.username !== 'admin') {
+        alert("⚠️ Access Denied: માત્ર Admin પાસે જ Add New Data ની પરમિશન છે!");
+        window.location.href = 'index.htm?tab=dataHub';
+        return false;
+      }
+      document.getElementById('adminSessionTag').innerText = `Admin: ${currentUser.name}`;
+      return true;
+    }
+
+    function selectOption(opt) {
+      const optionViews = {
+        drawing: { btn: 'btnOptDrawing', panel: 'drawingPanel' },
+        dcc:     { btn: 'btnOptDcc',     panel: 'dccPanel' },
+        bill:    { btn: 'btnOptBill',    panel: 'billPanel' }
+      };
+
+      Object.entries(optionViews).forEach(([key, ids]) => {
+        const isActive = key === opt;
+        document.getElementById(ids.btn).classList.toggle('active', isActive);
+        document.getElementById(ids.panel).style.display = isActive ? 'block' : 'none';
+      });
+    }
+
+    // 1. DOWNLOAD SAMPLE EXCEL (EXACT 18 COLUMNS AS REQUESTED)
+    async function downloadSampleDrawingExcel() {
+      const headers = [
+        "id",
+        "CWP",
+        "System_UG_AG",
+        "Unit_WBS",
+        "UNIT",
+        "Service",
+        "Drawing_no",
+        "Spool_number",
+        "Spool_size",
+        "Rev_no",
+        "Bend_qty",
+        "Weld_id",
+        "Allocation",
+        "MOC",
+        "IBR_NON_IBR",
+        "Paint_code",
+        "Pipe_Class",
+        "Fab_Type"
+      ];
+
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('New_Drawing_Template', {
+        views: [{ state: 'frozen', ySplit: 1, showGridLines: true }]
+      });
+
+      const headerRow = worksheet.addRow(headers);
+      headerRow.height = 25;
+      headerRow.eachCell((cell) => {
+        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF17365D' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'medium' }, right: { style: 'thin' } };
+      });
+
+      // Sample Row
+      const sampleRow = [
+        "",
+        "CWP-01",
+        "AG",
+        "WBS-101",
+        "100",
+        "STEAM",
+        "401GA-401-CWT-5408",
+        "SPL-001",
+        "2\"",
+        "0",
+        "0",
+        "1",
+        "SHOP",
+        "CS",
+        "NON-IBR",
+        "SYS-A",
+        "1BX1D01",
+        "SHOP"
+      ];
+      worksheet.addRow(sampleRow);
+
+      worksheet.columns.forEach((col, i) => {
+        col.width = Math.max(headers[i].length + 4, 15);
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Sample_New_Drawing_Template.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    // 2. UPLOAD & UPDATE NEW DRAWING (100% EXISTING DATA SAFE APPEND MODE)
+    async function processNewDrawingUpload() {
+      const fileInput = document.getElementById('inputNewDrawingExcel');
+      const file = fileInput.files[0];
+      if (!file) {
+        return alert("⚠️ કૃપા કરીને પહેલા ભરેલી Excel ફાઇલ પસંદ કરો!");
+      }
+
+      const btn = document.getElementById('btnUploadDrawing');
+      btn.disabled = true;
+      btn.innerText = "⏳ Reading Excel File...";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(arrayBuffer);
+        const worksheet = workbook.worksheets[0];
+
+        if (!worksheet || worksheet.rowCount < 2) {
+          throw new Error("એક્સેલ ફાઇલમાં કોઈ ડેટા મળ્યો નથી!");
+        }
+
+        const headerRow = worksheet.getRow(1);
+        const fileHeaders = [];
+        headerRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+          const raw = String(cell.value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+          fileHeaders[colNumber] = raw;
+        });
+
+        const pipingJointsBatch = [];
+        const lineListBatch = [];
+
+        for (let r = 2; r <= worksheet.rowCount; r++) {
+          const row = worksheet.getRow(r);
+          const rowData = {};
+          let hasContent = false;
+
+          fileHeaders.forEach((key, colIndex) => {
+            if (!key) return;
+            const cell = row.getCell(colIndex);
+            let val = cell.value;
+            if (val && typeof val === 'object') {
+              if (val.result !== undefined) val = val.result;
+              else if (val.text !== undefined) val = val.text;
+            }
+            if (val !== null && val !== undefined && String(val).trim() !== '' && String(val).trim().toUpperCase() !== 'NULL') {
+              hasContent = true;
+              rowData[key] = String(val).trim();
+            } else {
+              rowData[key] = null;
+            }
+          });
+
+          const dwg = rowData['drawing_no'] || rowData['drawingno'];
+          const spl = rowData['spool_number'] || rowData['spoolno'] || rowData['spoolnumber'];
+
+          if (hasContent && (dwg || spl)) {
+            const bendVal = parseFloat(rowData['bend_qty'] || rowData['bendqty'] || '0') || 0;
+            const weldVal = parseFloat(rowData['weld_id'] || rowData['weldid'] || '0') || 0;
+
+            // 🟢 Table 1: piping_joints (7 Columns - 'id' omitted for PostgreSQL sequence auto-increment)
+            pipingJointsBatch.push({
+              Drawing_no: dwg || null,
+              Spool_size: rowData['spool_size'] || rowData['spoolsize'] || null,
+              Rev_no: rowData['rev_no'] || rowData['revno'] || null,
+              Allocation: rowData['allocation'] || null,
+              Spool_number: spl || null,
+              Bend_qty: bendVal,
+              Weld_id: weldVal
+            });
+
+            // 🟢 Table 2: Line_list (16 Columns - 'id' omitted for PostgreSQL sequence auto-increment)
+            lineListBatch.push({
+              CWP: rowData['cwp'] || null,
+              System_UG_AG: rowData['system_ug_ag'] || rowData['systemugag'] || null,
+              Unit_WBS: rowData['unit_wbs'] || rowData['unitwbs'] || null,
+              UNIT: rowData['unit'] || null,
+              Service: rowData['service'] || null,
+              Drawing_no: dwg || null,
+              Spool_number: spl || null,
+              Spool_size: rowData['spool_size'] || rowData['spoolsize'] || null,
+              Rev_no: rowData['rev_no'] || rowData['revno'] || null,
+              Allocation: rowData['allocation'] || null,
+              MOC: rowData['moc'] || null,
+              IBR_NON_IBR: rowData['ibr_non_ibr'] || rowData['ibrnonibr'] || null,
+              Paint_code: rowData['paint_code'] || rowData['paintcode'] || null,
+              Pipe_Class: rowData['pipe_class'] || rowData['pipeclass'] || null,
+              Fab_Type: rowData['fab_type'] || rowData['fabtype'] || null,
+              Weld_id: weldVal
+            });
+          }
+        }
+
+        if (pipingJointsBatch.length === 0) {
+          throw new Error("એક્સેલ ફાઇલમાં કોઈ માન્ય Drawing No અથવા Spool No મળ્યા નથી!");
+        }
+
+        const ok = confirm(`🛡️ Safe Append Mode Confirmation:\n\nશું તમે "${file.name}" માંથી કુલ ${pipingJointsBatch.length} નવી રો Database માં ઉમેરવા માંગો છો?\n\n(નોંધ: આ પ્રક્રિયાથી જૂનો તમામ ડેટા સલામત રહેશે; બંને ટેબલ્સમાં છેલ્લી રો પછી જ નવો ડેટા ઍપેન્ડ થશે)`);
+        if (!ok) return;
+
+        btn.innerText = `⏳ Inserting ${pipingJointsBatch.length} rows to piping_joints...`;
+
+        const insertSafeAppendRows = async (tableName, rows) => {
+          const { data: maxRows, error: maxErr } = await db
+            .from(tableName)
+            .select('id')
+            .order('id', { ascending: false })
+            .limit(1);
+
+          if (maxErr) {
+            throw new Error(`${tableName} નો છેલ્લો ID તપાસવામાં ભૂલ: ${maxErr.message}`);
+          }
+
+          const startId = (maxRows && maxRows.length > 0 ? (Number(maxRows[0].id) || 0) : 0) + 1;
+          const rowsWithId = rows.map((row, idx) => ({ id: startId + idx, ...row }));
+
+          const chunkSize = 200;
+          for (let i = 0; i < rowsWithId.length; i += chunkSize) {
+            const chunk = rowsWithId.slice(i, i + chunkSize);
+            let { error: insErr } = await db.from(tableName).insert(chunk);
+
+            // Fallback if table uses GENERATED ALWAYS AS IDENTITY
+            if (insErr && /identity|cannot insert/i.test(insErr.message || '')) {
+              const plainChunk = rows.slice(i, i + chunkSize);
+              ({ error: insErr } = await db.from(tableName).insert(plainChunk));
+            }
+
+            if (insErr) {
+              throw new Error(`${tableName} માં ઇન્સર્ટ નિષ્ફળ: ${insErr.message}`);
+            }
+            btn.innerText = `⏳ Inserting ${Math.min(i + chunk.length, rows.length)} / ${rows.length} to ${tableName}...`;
+          }
+        };
+
+        // 1. Safe Append into piping_joints (Auto MAX(id) + 1)
+        await insertSafeAppendRows('piping_joints', pipingJointsBatch);
+
+        btn.innerText = `⏳ Inserting ${lineListBatch.length} rows to Line_list...`;
+
+        // 2. Safe Append into Line_list (Auto MAX(id) + 1)
+        await insertSafeAppendRows('Line_list', lineListBatch);
+
+        alert(`✅ સફળતાપૂર્વક કુલ ${pipingJointsBatch.length} નવી રો 'piping_joints' અને 'Line_list' બંને ટેબલમાં છેલ્લેથી ઉમેરાઈ ગઈ છે!\n\nજૂનો તમામ ડેટા ૧૦૦% સલામત રહ્યો છે.`);
+        fileInput.value = '';
+
+      } catch (err) {
+        console.error(err);
+        alert("❌ એરર આવી: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>📤</span> <span>Update New Drawing</span>";
+      }
+    }
+
+    /* -------------------------------------------------------------
+       3. UPDATE DCC WORKFLOW (DOWNLOAD TEMPLATE & UPDATE TRANSMITTAL)
+    -------------------------------------------------------------- */
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatDateDisplay(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (str === '' || str.toLowerCase() === 'null') return '-';
+      const dPart = str.includes('T') ? str.split('T')[0] : str;
+      const parts = dPart.split('-');
+      if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      return str;
+    }
+
+    function parseExcelDateForDcc(val) {
+      if (val === null || val === undefined || val === '') return null;
+      if (val instanceof Date) {
+        if (isNaN(val.getTime())) return null;
+        const y = val.getUTCFullYear();
+        const m = String(val.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(val.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      if (typeof val === 'number') {
+        const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (isNaN(dt.getTime())) return null;
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      const str = String(val).trim();
+      if (!str || str.toLowerCase() === 'null') return null;
+      if (/^\d+(\.\d+)?$/.test(str)) {
+        const num = parseFloat(str);
+        const dt = new Date(Math.round((num - 25569) * 86400 * 1000));
+        if (!isNaN(dt.getTime())) {
+          const y = dt.getUTCFullYear();
+          const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(dt.getUTCDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      if (str.includes('/') || str.includes('-') || str.includes('.')) {
+        const delim = str.includes('/') ? '/' : (str.includes('-') ? '-' : '.');
+        const parts = str.split('T')[0].trim().split(delim);
+        if (parts.length === 3) {
+          if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+          if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        }
+      }
+      return str;
+    }
+
+    const isNonEmptyValue = (v) =>
+      v !== null && v !== undefined && String(v).trim() !== '' && String(v).trim().toLowerCase() !== 'null';
+
+    async function downloadSimpleTemplate(sheetName, headers, sampleRow, fileName) {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet(sheetName, {
+        views: [{ state: 'frozen', ySplit: 1, showGridLines: true }]
+      });
+
+      const headerRow = worksheet.addRow(headers);
+      headerRow.height = 25;
+      headerRow.eachCell((cell) => {
+        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF17365D' } };
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'medium' }, right: { style: 'thin' } };
+      });
+
+      worksheet.addRow(sampleRow);
+      worksheet.columns.forEach((col, i) => {
+        col.width = Math.max(headers[i].length + 10, 22);
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    async function fetchExistingByDrawings(uniqueDrawings, selectCols, btn, errorHint = '') {
+      const existingByDrawing = new Map();
+      const fetchDrawingChunk = async (chunk) => {
+        let from = 0;
+        let hasMore = true;
+        while (hasMore) {
+          const { data, error } = await db
+            .from('piping_joints')
+            .select(selectCols)
+            .in('Drawing_no', chunk)
+            .range(from, from + 999);
+
+          if (error) {
+            throw new Error(`piping_joints તપાસવામાં ભૂલ${errorHint ? ` (${errorHint})` : ''}: ${error.message}`);
+          }
+          if (data && data.length > 0) {
+            data.forEach(row => {
+              const k = String(row.Drawing_no || '').trim();
+              if (!existingByDrawing.has(k)) existingByDrawing.set(k, []);
+              existingByDrawing.get(k).push(row);
+            });
+            from += 1000;
+            if (data.length < 1000) hasMore = false;
+          } else {
+            hasMore = false;
+          }
+        }
+      };
+
+      const checkChunks = [];
+      for (let i = 0; i < uniqueDrawings.length; i += 80) {
+        checkChunks.push(uniqueDrawings.slice(i, i + 80));
+      }
+
+      const CHECK_CONCURRENCY = 8;
+      for (let i = 0; i < checkChunks.length; i += CHECK_CONCURRENCY) {
+        const wave = checkChunks.slice(i, i + CHECK_CONCURRENCY);
+        await Promise.all(wave.map(chunk => fetchDrawingChunk(chunk)));
+        const checkedDrawings = Math.min((i + wave.length) * 80, uniqueDrawings.length);
+        btn.innerText = `⏳ Checking ${checkedDrawings} / ${uniqueDrawings.length} Drawings...`;
+      }
+      return existingByDrawing;
+    }
+
+    async function executeGroupedBatchUpdates(readyUpdates, buildGroupMeta, totalMatchedRows, btn, errorLabel) {
+      btn.innerText = `⏳ Preparing fast batch update (${totalMatchedRows} rows)...`;
+
+      const payloadGroups = new Map();
+      for (const item of readyUpdates) {
+        const { key, payload } = buildGroupMeta(item);
+        if (!payloadGroups.has(key)) {
+          payloadGroups.set(key, { payload, ids: [] });
+        }
+        payloadGroups.get(key).ids.push(...item.matchedIds);
+      }
+
+      const updateTasks = [];
+      for (const group of payloadGroups.values()) {
+        for (let i = 0; i < group.ids.length; i += 500) {
+          updateTasks.push({ payload: group.payload, idChunk: group.ids.slice(i, i + 500) });
+        }
+      }
+
+      let updatedRowCount = 0;
+      const UPDATE_CONCURRENCY = 12;
+
+      for (let i = 0; i < updateTasks.length; i += UPDATE_CONCURRENCY) {
+        const wave = updateTasks.slice(i, i + UPDATE_CONCURRENCY);
+        await Promise.all(wave.map(async (task) => {
+          const { error: updErr } = await db
+            .from('piping_joints')
+            .update(task.payload)
+            .in('id', task.idChunk);
+          if (updErr) {
+            throw new Error(`${errorLabel} અપડેટ કરવામાં ભૂલ: ${updErr.message}`);
+          }
+          updatedRowCount += task.idChunk.length;
+        }));
+        btn.innerText = `⏳ Updating ${updatedRowCount} / ${totalMatchedRows} rows...`;
+      }
+      return updatedRowCount;
+    }
+
+    async function loadExcelSheetWithHeaders(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(arrayBuffer);
+      const worksheet = workbook.worksheets[0];
+
+      if (!worksheet || worksheet.rowCount < 2) {
+        throw new Error("એક્સેલ ફાઇલમાં કોઈ ડેટા મળ્યો નથી!");
+      }
+
+      const headerRow = worksheet.getRow(1);
+      const fileHeaders = [];
+      headerRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+        const raw = String(cell.value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+        fileHeaders[colNumber] = raw;
+      });
+
+      const hasDrawingCol = fileHeaders.some(h => h === 'drawing_no' || h === 'drawingno');
+      if (!hasDrawingCol) {
+        throw new Error("Excel ફાઇલમાં 'Drawing_no' કૉલમ હોવી ફરજિયાત છે!");
+      }
+      return { worksheet, fileHeaders };
+    }
+
+    function readCellScalar(row, colIndex) {
+      let val = row.getCell(colIndex).value;
+      if (val && typeof val === 'object' && !(val instanceof Date)) {
+        if (val.result !== undefined) val = val.result;
+        else if (val.text !== undefined) val = val.text;
+      }
+      return val;
+    }
+
+    function downloadDccTemplateExcel() {
+      return downloadSimpleTemplate(
+        'Update_DCC_Template',
+        ["Drawing_no", "Transmittal_No", "Transmittal_date"],
+        ["401GA-401-CWT-5408", "TR-001", "03-12-2026"],
+        'Sample_Update_DCC_Template.xlsx'
+      );
+    }
+
+    async function processDccTransmittalUpload() {
+      const fileInput = document.getElementById('inputDccExcel');
+      const errBox = document.getElementById('dccErrorBox');
+      const errTbody = document.getElementById('dccErrorTbody');
+      const successBox = document.getElementById('dccSuccessBox');
+
+      errBox.style.display = 'none';
+      errTbody.innerHTML = '';
+      successBox.style.display = 'none';
+
+      const file = fileInput.files[0];
+      if (!file) {
+        return alert("⚠️ કૃપા કરીને પહેલા ભરેલી DCC Excel ફાઇલ પસંદ કરો!");
+      }
+
+      const btn = document.getElementById('btnUploadDcc');
+      btn.disabled = true;
+      btn.innerText = "⏳ Reading & Checking Excel...";
+
+      try {
+        const { worksheet, fileHeaders } = await loadExcelSheetWithHeaders(file);
+        const excelDrawingMap = new Map();
+
+        for (let r = 2; r <= worksheet.rowCount; r++) {
+          const row = worksheet.getRow(r);
+          let rawDrawing = null;
+          let rawTransNo = null;
+          let rawTransDate = null;
+
+          fileHeaders.forEach((key, colIndex) => {
+            if (!key) return;
+            const val = readCellScalar(row, colIndex);
+            if (key === 'drawing_no' || key === 'drawingno') rawDrawing = val;
+            else if (key === 'transmittal_no' || key === 'transmittalno') rawTransNo = val;
+            else if (key === 'transmittal_date' || key === 'transmittaldate') rawTransDate = val;
+          });
+
+          const drawingNo = rawDrawing !== null && rawDrawing !== undefined ? String(rawDrawing).trim() : '';
+          const transmittalNo = isNonEmptyValue(rawTransNo) ? String(rawTransNo).trim() : null;
+          const transmittalDate = parseExcelDateForDcc(rawTransDate);
+
+          if (!drawingNo && !transmittalNo && !transmittalDate) continue;
+          if (!drawingNo) throw new Error(`Row ${r} માં Drawing_no ખાલી છે!`);
+          if (!transmittalNo && !transmittalDate) {
+            throw new Error(`Row ${r} (Drawing_no: ${drawingNo}) માં Transmittal_No અને Transmittal_date બંને ખાલી છે!`);
+          }
+
+          excelDrawingMap.set(drawingNo, { drawingNo, transmittalNo, transmittalDate });
+        }
+
+        const excelRowsList = Array.from(excelDrawingMap.values());
+        if (excelRowsList.length === 0) {
+          throw new Error("Excel ફાઇલમાં અપડેટ કરવા માટે કોઈ માન્ય Drawing_no મળ્યો નથી!");
+        }
+
+        btn.innerText = `⏳ Checking ${excelRowsList.length} Drawings in Database...`;
+        const existingByDrawing = await fetchExistingByDrawings(
+          excelRowsList.map(x => x.drawingNo),
+          'id, Drawing_no, Transmittal_No, Transmittal_date',
+          btn,
+          'ખાતરી કરો કે SQL દ્વારા Transmittal_No અને Transmittal_date કોલમ બનાવેલ છે'
+        );
+
+        const alreadyFilledList = [];
+        const notFoundList = [];
+        const readyUpdates = [];
+
+        for (const item of excelRowsList) {
+          const matchedRows = existingByDrawing.get(item.drawingNo) || [];
+          if (matchedRows.length === 0) {
+            notFoundList.push(item.drawingNo);
+            continue;
+          }
+
+          const filledRow = matchedRows.find(r => isNonEmptyValue(r.Transmittal_No) || isNonEmptyValue(r.Transmittal_date));
+          if (filledRow) {
+            alreadyFilledList.push({
+              drawingNo: item.drawingNo,
+              existingNo: isNonEmptyValue(filledRow.Transmittal_No) ? filledRow.Transmittal_No : '-',
+              existingDate: isNonEmptyValue(filledRow.Transmittal_date) ? formatDateDisplay(filledRow.Transmittal_date) : '-'
+            });
+          } else {
+            readyUpdates.push({ ...item, matchedIds: matchedRows.map(r => r.id) });
+          }
+        }
+
+        // 🛑 STRICT NO-OVERWRITE CHECK
+        if (alreadyFilledList.length > 0) {
+          document.getElementById('dccErrorTitle').innerText = `⚠️ Already Filled Transmittal Error — Total Filled Drawing_no: ${alreadyFilledList.length}`;
+          document.getElementById('dccErrorMsg').innerText = `નીચે જણાવેલ કુલ ${alreadyFilledList.length} Drawing_no માં Transmittal_No / Transmittal_date પહેલેથી જ ભરેલ છે. કૃપા કરીને આ Drawing_no તમારી Excel ફાઇલમાંથી કાઢી નાખો અને ફરી પ્રયાસ કરો. (કોઈ પણ ડેટા Overwrite કરવામાં આવ્યો નથી.)`;
+          errTbody.innerHTML = alreadyFilledList.map((d, idx) => `
+            <tr>
+              <td style="padding:6px 10px; border:1px solid #fecaca; text-align:center;">${idx + 1}</td>
+              <td style="padding:6px 10px; border:1px solid #fecaca; font-weight:bold;">${escapeHtml(d.drawingNo)}</td>
+              <td style="padding:6px 10px; border:1px solid #fecaca;">${escapeHtml(d.existingNo)}</td>
+              <td style="padding:6px 10px; border:1px solid #fecaca;">${escapeHtml(d.existingDate)}</td>
+            </tr>
+          `).join('');
+          errBox.style.display = 'block';
+
+          const previewNames = alreadyFilledList.slice(0, 15).map(d => `• ${d.drawingNo} (${d.existingNo} | ${d.existingDate})`).join('\n');
+          const moreNote = alreadyFilledList.length > 15 ? `\n... અને બીજા ${alreadyFilledList.length - 15} Drawing_no (પૂરી યાદી સ્ક્રીન પર જુઓ)` : '';
+          alert(`❌ Already Filled Error! (Total Filled: ${alreadyFilledList.length})\n\nઆ Drawing_no માં Transmittal પહેલેથી જ ભરેલ છે, કૃપા કરીને Excel માંથી કાઢી નાખો (Overwrite થશે નહીં):\n\n${previewNames}${moreNote}`);
+          return;
+        }
+
+        if (readyUpdates.length === 0) {
+          throw new Error(`Excel માંથી એક પણ Drawing_no 'piping_joints' ટેબલમાં મળ્યો નથી! (Not Found: ${notFoundList.length})`);
+        }
+
+        const totalMatchedRows = readyUpdates.reduce((sum, u) => sum + u.matchedIds.length, 0);
+        const notFoundNote = notFoundList.length > 0
+          ? `\n\n⚠️ નોંધ: ${notFoundList.length} Drawing_no ટેબલમાં મળ્યા નથી જે સ્કીપ થશે.`
+          : '';
+
+        const ok = confirm(
+          `📄 Update DCC Confirmation:\n\n` +
+          `• કુલ ${readyUpdates.length} Drawing_no (${totalMatchedRows} Spool રો) માં માત્ર Transmittal_No અને Transmittal_date અપડેટ થશે.\n` +
+          `• Drawing_no કે બીજી કોઈ પણ કૉલમમાં ફેરફાર થશે નહીં.` +
+          `${notFoundNote}\n\nશું તમે આગળ વધવા માંગો છો?`
+        );
+        if (!ok) return;
+
+        const updatedRowCount = await executeGroupedBatchUpdates(
+          readyUpdates,
+          (item) => ({
+            key: `${item.transmittalNo ?? ''}\u0000${item.transmittalDate ?? ''}`,
+            payload: { Transmittal_No: item.transmittalNo, Transmittal_date: item.transmittalDate }
+          }),
+          totalMatchedRows,
+          btn,
+          'Transmittal'
+        );
+
+        const updatedDrawingCount = readyUpdates.length;
+        successBox.innerText = `✅ સફળતાપૂર્વક ${updatedDrawingCount} Drawing_no (${updatedRowCount} રો) માં Transmittal_No અને Transmittal_date અપડેટ થઈ ગયા!`;
+        successBox.style.display = 'block';
+        alert(`✅ સફળતાપૂર્વક ${updatedDrawingCount} Drawing_no (${updatedRowCount} રો) માં Transmittal_No અને Transmittal_date અપડેટ થઈ ગયા છે!`);
+        fileInput.value = '';
+      } catch (err) {
+        console.error(err);
+        alert("❌ એરર આવી: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>📤</span> <span>Upload & Update Transmittal</span>";
+      }
+    }
+
+    /* -------------------------------------------------------------
+       4. UPDATE BILL WORKFLOW (DOWNLOAD TEMPLATE & UPDATE BILL)
+    -------------------------------------------------------------- */
+    function downloadBillTemplateExcel() {
+      return downloadSimpleTemplate(
+        'Update_BILL_Template',
+        ["Drawing_no", "Bill"],
+        ["401GA-401-CWT-5408", "RA-01"],
+        'Sample_Update_BILL_Template.xlsx'
+      );
+    }
+
+    async function processBillUpload() {
+      const fileInput = document.getElementById('inputBillExcel');
+      const errBox = document.getElementById('billErrorBox');
+      const errTbody = document.getElementById('billErrorTbody');
+      const successBox = document.getElementById('billSuccessBox');
+
+      errBox.style.display = 'none';
+      errTbody.innerHTML = '';
+      successBox.style.display = 'none';
+
+      const file = fileInput.files[0];
+      if (!file) {
+        return alert("⚠️ કૃપા કરીને પહેલા ભરેલી BILL Excel ફાઇલ પસંદ કરો!");
+      }
+
+      const btn = document.getElementById('btnUploadBill');
+      btn.disabled = true;
+      btn.innerText = "⏳ Reading & Checking Excel...";
+
+      try {
+        const { worksheet, fileHeaders } = await loadExcelSheetWithHeaders(file);
+        const hasBillCol = fileHeaders.some(h => h === 'bill');
+        if (!hasBillCol) {
+          throw new Error("Excel ફાઇલમાં 'Bill' કૉલમ હોવી ફરજિયાત છે!");
+        }
+
+        const excelDrawingMap = new Map();
+
+        for (let r = 2; r <= worksheet.rowCount; r++) {
+          const row = worksheet.getRow(r);
+          let rawDrawing = null;
+          let rawBill = null;
+
+          fileHeaders.forEach((key, colIndex) => {
+            if (!key) return;
+            const val = readCellScalar(row, colIndex);
+            if (key === 'drawing_no' || key === 'drawingno') rawDrawing = val;
+            else if (key === 'bill') rawBill = val;
+          });
+
+          const drawingNo = rawDrawing !== null && rawDrawing !== undefined ? String(rawDrawing).trim() : '';
+          const billVal = isNonEmptyValue(rawBill) ? String(rawBill).trim() : null;
+
+          if (!drawingNo && !billVal) continue;
+          if (!drawingNo) throw new Error(`Row ${r} માં Drawing_no ખાલી છે!`);
+          if (!billVal) throw new Error(`Row ${r} (Drawing_no: ${drawingNo}) માં Bill ખાલી છે!`);
+
+          excelDrawingMap.set(drawingNo, { drawingNo, billVal });
+        }
+
+        const excelRowsList = Array.from(excelDrawingMap.values());
+        if (excelRowsList.length === 0) {
+          throw new Error("Excel ફાઇલમાં અપડેટ કરવા માટે કોઈ માન્ય Drawing_no મળ્યો નથી!");
+        }
+
+        btn.innerText = `⏳ Checking ${excelRowsList.length} Drawings in Database...`;
+        const existingByDrawing = await fetchExistingByDrawings(
+          excelRowsList.map(x => x.drawingNo),
+          'id, Drawing_no, Bill',
+          btn
+        );
+
+        const alreadyFilledList = [];
+        const notFoundList = [];
+        const readyUpdates = [];
+
+        for (const item of excelRowsList) {
+          const matchedRows = existingByDrawing.get(item.drawingNo) || [];
+          if (matchedRows.length === 0) {
+            notFoundList.push(item.drawingNo);
+            continue;
+          }
+
+          const filledRow = matchedRows.find(r => isNonEmptyValue(r.Bill));
+          if (filledRow) {
+            alreadyFilledList.push({
+              drawingNo: item.drawingNo,
+              existingBill: filledRow.Bill
+            });
+          } else {
+            readyUpdates.push({ ...item, matchedIds: matchedRows.map(r => r.id) });
+          }
+        }
+
+        // 🛑 STRICT NO-OVERWRITE CHECK
+        if (alreadyFilledList.length > 0) {
+          document.getElementById('billErrorTitle').innerText = `⚠️ Already Filled BILL Error — Total Filled Drawing_no: ${alreadyFilledList.length}`;
+          document.getElementById('billErrorMsg').innerText = `નીચે જણાવેલ કુલ ${alreadyFilledList.length} Drawing_no માં Bill પહેલેથી જ ભરેલ છે. કૃપા કરીને આ Drawing_no તમારી Excel ફાઇલમાંથી કાઢી નાખો અને ફરી પ્રયાસ કરો. (કોઈ પણ ડેટા Overwrite કરવામાં આવ્યો નથી.)`;
+          errTbody.innerHTML = alreadyFilledList.map((d, idx) => `
+            <tr>
+              <td style="padding:6px 10px; border:1px solid #fecaca; text-align:center;">${idx + 1}</td>
+              <td style="padding:6px 10px; border:1px solid #fecaca; font-weight:bold;">${escapeHtml(d.drawingNo)}</td>
+              <td style="padding:6px 10px; border:1px solid #fecaca;">${escapeHtml(d.existingBill)}</td>
+            </tr>
+          `).join('');
+          errBox.style.display = 'block';
+
+          const previewNames = alreadyFilledList.slice(0, 15).map(d => `• ${d.drawingNo} (${d.existingBill})`).join('\n');
+          const moreNote = alreadyFilledList.length > 15 ? `\n... અને બીજા ${alreadyFilledList.length - 15} Drawing_no (પૂરી યાદી સ્ક્રીન પર જુઓ)` : '';
+          alert(`❌ Already Filled Error! (Total Filled: ${alreadyFilledList.length})\n\nઆ Drawing_no માં Bill પહેલેથી જ ભરેલ છે, કૃપા કરીને Excel માંથી કાઢી નાખો (Overwrite થશે નહીં):\n\n${previewNames}${moreNote}`);
+          return;
+        }
+
+        if (readyUpdates.length === 0) {
+          throw new Error(`Excel માંથી એક પણ Drawing_no 'piping_joints' ટેબલમાં મળ્યો નથી! (Not Found: ${notFoundList.length})`);
+        }
+
+        const totalMatchedRows = readyUpdates.reduce((sum, u) => sum + u.matchedIds.length, 0);
+        const notFoundNote = notFoundList.length > 0
+          ? `\n\n⚠️ નોંધ: ${notFoundList.length} Drawing_no ટેબલમાં મળ્યા નથી જે સ્કીપ થશે.`
+          : '';
+
+        const ok = confirm(
+          `🧾 Update BILL Confirmation:\n\n` +
+          `• કુલ ${readyUpdates.length} Drawing_no (${totalMatchedRows} Spool રો) માં માત્ર Bill કોલમ અપડેટ થશે.\n` +
+          `• Drawing_no કે બીજી કોઈ પણ કૉલમમાં ફેરફાર થશે નહીં.` +
+          `${notFoundNote}\n\nશું તમે આગળ વધવા માંગો છો?`
+        );
+        if (!ok) return;
+
+        const updatedRowCount = await executeGroupedBatchUpdates(
+          readyUpdates,
+          (item) => ({
+            key: item.billVal,
+            payload: { Bill: item.billVal }
+          }),
+          totalMatchedRows,
+          btn,
+          'Bill'
+        );
+
+        const updatedDrawingCount = readyUpdates.length;
+        successBox.innerText = `✅ સફળતાપૂર્વક ${updatedDrawingCount} Drawing_no (${updatedRowCount} રો) માં Bill અપડેટ થઈ ગયો!`;
+        successBox.style.display = 'block';
+        alert(`✅ સફળતાપૂર્વક ${updatedDrawingCount} Drawing_no (${updatedRowCount} રો) માં Bill અપડેટ થઈ ગયો છે!`);
+        fileInput.value = '';
+      } catch (err) {
+        console.error(err);
+        alert("❌ એરર આવી: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>📤</span> <span>Upload & Update BILL</span>";
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      verifyAdminAccess();
+    });
+  </script>
+</body>
+</html>
+
