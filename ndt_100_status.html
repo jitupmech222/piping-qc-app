@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/webp" href="PFS logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>100% NDT Status | QA/QC Module</title>
+  <script src="security-lock.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, -apple-system, sans-serif; }
+    body {
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 12px 16px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Strict 90 Degree Square Corners on all buttons, inputs, tables, cards & popovers */
+    button, a, input, select, textarea, table, th, td,
+    .top-header, .table-card, .filter-popover, .btn-back, .ndt-switch-btn,
+    .sub-ndt-btn, .tab-btn, .btn-outline, .btn-gray, .filter-icon-btn {
+      border-radius: 0px !important;
+    }
+
+    .top-header {
+      background: #ffffff;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      flex: 1;
+      min-width: 0;
+    }
+    .header-sep {
+      width: 1px;
+      height: 22px;
+      background: #cbd5e1;
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      padding: 5px 9px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 11.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn-back:hover { background: #f1f5f9; }
+
+    /* NDT Mode Switcher Buttons (DPT / RT / 100%) */
+    .ndt-switch-btn {
+      padding: 5px 9px;
+      border: 1px solid #cbd5e1;
+      font-weight: 800;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: #17365d;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ndt-switch-btn:hover { background: #e2e8f0; }
+    .ndt-switch-btn.active {
+      background: #17365d;
+      color: #ffffff;
+      border-color: #17365d;
+    }
+
+    /* 100% Sub-Mode Switcher Buttons (RT / DPT) */
+    .sub-ndt-btn {
+      padding: 5px 10px;
+      border: 1.5px solid #0284c7;
+      font-weight: 800;
+      font-size: 11.5px;
+      background: #e0f2fe;
+      color: #0369a1;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sub-ndt-btn:hover { background: #bae6fd; }
+    .sub-ndt-btn.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    /* Filter Tabs */
+    .filter-btn-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      padding: 5px 9px;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: #334155;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { background: #e2e8f0; }
+    .tab-btn.active {
+      background: #17365d;
+      color: #ffffff;
+      border-color: #17365d;
+    }
+
+    .action-bar-group {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-outline {
+      padding: 5px 9px;
+      border: 1px solid #17365d;
+      background: #fff;
+      color: #17365d;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .btn-outline:hover { background: #f0f7ff; }
+
+    .btn-gray {
+      padding: 5px 9px;
+      border: 1px solid #64748b;
+      background: #64748b;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    .btn-gray:hover { background: #475569; }
+
+    /* Table Wrapper */
+    .table-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #17365d;
+      color: #ffffff;
+      padding: 8px 6px;
+      border: 1px solid #1e3a8a;
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 700;
+      z-index: 20;
+      user-select: none;
+    }
+
+    td {
+      padding: 6px 8px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+      background: #ffffff;
+    }
+
+    tr:nth-child(even) td { background-color: #f8fafc; }
+    tr:hover td { background-color: #f1f5f9; }
+
+    /* Status Badges */
+    .status-clear { color: #15803d; font-weight: 800; }
+    .status-offer { color: #d97706; font-weight: 800; }
+
+    /* Excel Filter Button */
+    .filter-icon-btn {
+      background: #0284c7;
+      border: none;
+      color: #ffffff;
+      cursor: pointer;
+      font-size: 10px;
+      padding: 2px 4px;
+      margin-left: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-icon-btn:hover { background: #0369a1; }
+    .filter-icon-btn.active { background: #ffd54f; color: #0f172a; font-weight: bold; }
+
+    .filter-popover {
+      position: fixed;
+      z-index: 5000;
+      background: #ffffff;
+      padding: 10px;
+      border: 1.5px solid #0284c7;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      width: 245px;
+      text-align: left;
+      color: #0f172a;
+      display: none;
+      font-family: Arial, sans-serif;
+    }
+    .filter-popover input[type="text"] {
+      width: 100%;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      border: 1px solid #94a3b8;
+      margin-bottom: 6px;
+      outline: none;
+    }
+    .filter-popover-list {
+      max-height: 185px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      padding: 4px;
+      margin-bottom: 8px;
+    }
+    .filter-popover-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 4px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .filter-popover-row:hover { background: #f1f5f9; }
+    .filter-popover-row label {
+      cursor: pointer;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <div class="top-header">
+    <div class="header-left">
+      <a href="index.htm" class="btn-back">⬅️ Back to Console</a>
+      <a href="dpt_lot_status.html" class="ndt-switch-btn">🔬 DPT LOT STATUS</a>
+      <a href="rt_lot_status.html" class="ndt-switch-btn">☢️ RT LOT STATUS</a>
+      <a href="ndt_100_status.html" class="ndt-switch-btn active">💯 100% NDT STATUS</a>
+
+      <div class="header-sep"></div>
+
+      <!-- TWO SUB-BUTTONS WHEN 100% NDT STATUS IS SELECTED -->
+      <button type="button" id="btnSubRT" class="sub-ndt-btn active" onclick="switch100Type('RT')">☢️ RT</button>
+      <button type="button" id="btnSubDPT" class="sub-ndt-btn" onclick="switch100Type('DPT')">🔬 DPT</button>
+    </div>
+
+    <div class="header-center">
+      <!-- STATUS TABS -->
+      <div class="filter-btn-group">
+        <button type="button" class="tab-btn active" id="tabALL" onclick="setMainFilter('ALL')">ALL (<span id="cntAll">0</span>)</button>
+        <button type="button" class="tab-btn" id="tabCLEAR" onclick="setMainFilter('CLEAR')">FULLY CLEAR (<span id="cntClear">0</span>)</button>
+        <button type="button" class="tab-btn" id="tabOFFER" onclick="setMainFilter('OFFER')">OFFER (<span id="cntOffer">0</span>)</button>
+      </div>
+
+      <div class="header-sep"></div>
+
+      <div class="action-bar-group">
+        <button type="button" class="btn-outline" onclick="load100Data()">🔄 Refresh</button>
+        <button type="button" class="btn-gray" onclick="clearAllFilters()">✖ Clear Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN 100% JOINT DETAILS TABLE -->
+  <div class="table-card">
+    <table id="ndt100Table">
+      <thead>
+        <tr id="headerRow"></tr>
+      </thead>
+      <tbody id="jointsTableBody">
+        <tr><td colspan="17" style="padding:30px; text-align:center; color:#64748b;">⏳ Loading 100% NDT Joints...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SHARED MULTI-SELECT EXCEL COLUMN FILTER POPOVER -->
+  <div id="filterPopover" class="filter-popover" onclick="event.stopPropagation()">
+    <input type="text" id="filterSearchInput" placeholder="Search..." oninput="renderFilterItems(this.value)">
+    <div class="filter-popover-row" style="border-bottom:1px solid #e2e8f0; font-weight:bold;">
+      <input type="checkbox" id="filterSelectAllChk" onchange="toggleFilterSelectAll(this.checked)">
+      <label for="filterSelectAllChk">(Select All)</label>
+    </div>
+    <div id="filterListContainer" class="filter-popover-list"></div>
+    <div style="display:flex; gap:6px;">
+      <button type="button" onclick="applyColumnFilter()" style="flex:1; background:#17365d; color:#fff; border:none; padding:6px; font-size:11.5px; font-weight:bold; cursor:pointer;">OK</button>
+      <button type="button" onclick="clearColumnFilter()" style="flex:1; background:#64748b; color:#fff; border:none; padding:6px; font-size:11.5px; font-weight:bold; cursor:pointer;">Clear</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://khaevpfnwpxcpzhbnooy.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4DvhZ0usZv6Jeayd5TOamA_gbQQJ8mt';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allLhsRows = [];
+    let current100List = [];
+    let selectedNdtType = 'RT'; // 'RT' or 'DPT'
+    let currentMainFilter = 'ALL'; // 'ALL', 'CLEAR', 'OFFER'
+    let columnFilters = {};
+    let renderLimit = 500;
+    let popoverState = { colKey: null, allValues: [] };
+
+    function getColumns() {
+      const cols = [
+        { key: 'srNo', title: 'SR NO', noFilter: true },
+        { key: 'drawingNo', title: 'ISO / DRAWING NO' },
+        { key: 'spoolNo', title: 'SPOOL NO' },
+        { key: 'jointNo', title: 'JOINT NO' },
+        { key: 'jointType', title: 'TYPE' },
+        { key: 'pipeClass', title: 'PIPE CLASS' },
+        { key: 'sizeThk', title: 'SIZE & THK' },
+        { key: 'welderNo', title: 'WELDER NO' },
+        { key: 'wps', title: 'WPS' },
+        { key: 'visualRepNo', title: 'VISUAL REPORT NO' },
+        { key: 'ndtPct', title: selectedNdtType === 'RT' ? 'RT %' : 'DPT %' },
+        { key: 'ndtStatus', title: 'NDT STATUS' }
+      ];
+      if (selectedNdtType === 'RT') {
+        cols.push({ key: 'xrNo', title: 'XR NO' });
+      }
+      cols.push(
+        { key: 'reportNo', title: selectedNdtType === 'RT' ? 'RT REPORT NO' : 'DPT REPORT NO' },
+        { key: 'ndtDate', title: selectedNdtType === 'RT' ? 'RT DATE' : 'DPT DATE' },
+        { key: 'ndtClearance', title: 'NDT CLEARANCE' },
+        { key: 'remarks', title: 'REMARKS' }
+      );
+      return cols;
+    }
+
+    function verifyAdminAccess() {
+      const sessionData = sessionStorage.getItem('piping_app_auth');
+      if (!sessionData) {
+        alert("⚠️ કૃપા કરીને પહેલા Login કરો!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      const user = JSON.parse(sessionData);
+      if (user.username !== 'admin') {
+        alert("⚠️ Access Denied: માત્ર Admin પાસે જ આ પેજ જોવાની પરમિશન છે!");
+        window.location.href = 'index.htm';
+        return false;
+      }
+      return true;
+    }
+
+    function formatDateDisplay(val) {
+      if (!val) return '-';
+      const str = String(val).trim();
+      if (!str || str.toLowerCase() === 'null') return '-';
+      const dPart = str.includes('T') ? str.split('T')[0] : str;
+      const parts = dPart.split('-');
+      if (parts.length === 3 && parts[0].length === 4) return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      return str;
+    }
+
+    function isFilled(val) {
+      if (val === null || val === undefined) return false;
+      const str = String(val).trim();
+      if (!str) return false;
+      const up = str.toUpperCase();
+      return up !== 'NA' && up !== '0' && up !== 'NULL' && up !== '-';
+    }
+
+    function isValue100Percent(val) {
+      if (!val) return false;
+      const str = String(val).trim().toUpperCase();
+      if (!str || str === '0' || str === 'NA') return false;
+      if (str === '100%' || str === '100' || str === '1' || str === '1.0') return true;
+      const num = parseFloat(str.replace('%', ''));
+      return !isNaN(num) && (num === 100 || num === 1);
+    }
+
+    /* -------------------------------------------------------------
+       1. LOAD ALL ROWS FROM lhs_entries
+    -------------------------------------------------------------- */
+    async function load100Data() {
+      const tbody = document.getElementById('jointsTableBody');
+      tbody.innerHTML = `<tr><td colspan="17" style="padding:30px; text-align:center; color:#64748b;">⏳ Loading 100% NDT Joints...</td></tr>`;
+
+      try {
+        let rows = [];
+        let from = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+          const { data, error } = await db
+            .from('lhs_entries')
+            .select('*')
+            .order('id', { ascending: true })
+            .range(from, from + 999);
+
+          if (error) throw error;
+          if (data && data.length > 0) {
+            rows = rows.concat(data);
+            from += 1000;
+            if (data.length < 1000) hasMore = false;
+          } else {
+            hasMore = false;
+          }
+        }
+
+        allLhsRows = rows;
+        build100JointList();
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="17" style="color:#dc2626; padding:25px; font-weight:bold;">❌ Error: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    /* -------------------------------------------------------------
+       2. BUILD 100% RT OR DPT LIST WITH FULLY CLEAR / OFFER STATUS
+    -------------------------------------------------------------- */
+    function build100JointList() {
+      const list = [];
+
+      allLhsRows.forEach(r => {
+        const jType = String(r.joint_type || '').trim().toUpperCase();
+
+        if (selectedNdtType === 'RT') {
+          const is100 = isValue100Percent(r.rt_percentage) || String(r.rt_lot_no || '').includes('%');
+          if (jType !== 'BW' && !String(r.rt_lot_no || '').includes('%')) return;
+          if (!is100) return;
+
+          const hasRep = isFilled(r.rt_report_no);
+          const hasDt = isFilled(r.rt_date);
+          const hasXr = isFilled(r.xr_no);
+          const ndtStatus = (hasRep && hasDt && hasXr) ? 'FULLY CLEAR' : 'OFFER';
+
+          list.push({
+            drawingNo: String(r.drawing_no || '-').trim(),
+            spoolNo: String(r.spool_no || '-').trim(),
+            jointNo: String(r.joint_no || '-').trim(),
+            jointType: jType || '-',
+            pipeClass: String(r.pipe_class || '-').trim(),
+            sizeThk: `${r.weld_npd || '-'} / ${r.thk || '-'}`,
+            welderNo: String(r.welder_no || 'NA').trim(),
+            wps: String(r.wps_no || 'NA').trim(),
+            visualRepNo: String(r.weld_visual_report_no || '-').trim(),
+            ndtPct: '100%',
+            ndtStatus,
+            xrNo: hasXr ? String(r.xr_no).trim() : '-',
+            reportNo: hasRep ? String(r.rt_report_no).trim() : '-',
+            ndtDate: hasDt ? formatDateDisplay(r.rt_date) : '-',
+            ndtClearance: isFilled(r.ndt_clearance) ? formatDateDisplay(r.ndt_clearance) : '-',
+            remarks: String(r.remarks || '-').trim()
+          });
+        } else {
+          if (jType === 'BW') return;
+          const is100 = isValue100Percent(r.dpt_percentage) || isValue100Percent(r.rt_percentage) || String(r.dpt_lot_no || '').includes('%') || String(r.induction_bend_dpt_lot_no || '').includes('%');
+          if (!is100) return;
+
+          const rawRep = jType === 'EB' ? r.induction_bend_dpt_report_no : r.dpt_report_no;
+          const rawDt = jType === 'EB' ? r.induction_bend_dpt_date : r.dpt_date;
+          const hasRep = isFilled(rawRep);
+          const hasDt = isFilled(rawDt);
+          const ndtStatus = (hasRep && hasDt) ? 'FULLY CLEAR' : 'OFFER';
+
+          list.push({
+            drawingNo: String(r.drawing_no || '-').trim(),
+            spoolNo: String(r.spool_no || '-').trim(),
+            jointNo: String(r.joint_no || '-').trim(),
+            jointType: jType || '-',
+            pipeClass: String(r.pipe_class || '-').trim(),
+            sizeThk: `${r.weld_npd || '-'} / ${r.thk || '-'}`,
+            welderNo: String(r.welder_no || 'NA').trim(),
+            wps: jType === 'EB' ? 'NA' : String(r.wps_no || 'NA').trim(),
+            visualRepNo: String(r.weld_visual_report_no || '-').trim(),
+            ndtPct: '100%',
+            ndtStatus,
+            xrNo: '-',
+            reportNo: hasRep ? String(rawRep).trim() : '-',
+            ndtDate: hasDt ? formatDateDisplay(rawDt) : '-',
+            ndtClearance: isFilled(r.ndt_clearance) ? formatDateDisplay(r.ndt_clearance) : '-',
+            remarks: String(r.remarks || '-').trim()
+          });
+        }
+      });
+
+      current100List = list;
+      updateCounts();
+      renderHeader();
+      applyFiltersAndRender();
+    }
+
+    function switch100Type(type) {
+      selectedNdtType = type;
+      document.getElementById('btnSubRT').classList.toggle('active', type === 'RT');
+      document.getElementById('btnSubDPT').classList.toggle('active', type === 'DPT');
+      columnFilters = {};
+      renderLimit = 500;
+      build100JointList();
+    }
+
+    function updateCounts() {
+      const all = current100List.length;
+      const clr = current100List.filter(j => j.ndtStatus === 'FULLY CLEAR').length;
+      const off = current100List.filter(j => j.ndtStatus === 'OFFER').length;
+
+      document.getElementById('cntAll').innerText = all;
+      document.getElementById('cntClear').innerText = clr;
+      document.getElementById('cntOffer').innerText = off;
+    }
+
+    function setMainFilter(type) {
+      currentMainFilter = type;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`tab${type}`).classList.add('active');
+      renderLimit = 500;
+      applyFiltersAndRender();
+    }
+
+    function getMainFilteredList() {
+      return current100List.filter(item => {
+        if (currentMainFilter === 'CLEAR' && item.ndtStatus !== 'FULLY CLEAR') return false;
+        if (currentMainFilter === 'OFFER' && item.ndtStatus !== 'OFFER') return false;
+        return true;
+      });
+    }
+
+    function clearAllFilters() {
+      columnFilters = {};
+      currentMainFilter = 'ALL';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tabALL').classList.add('active');
+      renderLimit = 500;
+      renderHeader();
+      applyFiltersAndRender();
+    }
+
+    /* -------------------------------------------------------------
+       3. RENDER HEADER & ROWS + EXCEL COLUMN FILTERS
+    -------------------------------------------------------------- */
+    function renderHeader() {
+      const cols = getColumns();
+      const tr = document.getElementById('headerRow');
+      tr.innerHTML = cols.map(c => {
+        if (c.noFilter) return `<th>${escapeHtml(c.title)}</th>`;
+        const isActive = Boolean(columnFilters[c.key]);
+        return `
+          <th>
+            <div style="display:flex; align-items:center; justify-content:center; gap:3px;">
+              <span>${escapeHtml(c.title)}</span>
+              <button type="button" class="filter-icon-btn ${isActive ? 'active' : ''}" onclick="openFilterPopover(event, '${c.key}')">🔽</button>
+            </div>
+          </th>
+        `;
+      }).join('');
+    }
+
+    function applyFiltersAndRender() {
+      const base = getMainFilteredList();
+      const entries = Object.entries(columnFilters);
+      const filtered = entries.length === 0 ? base : base.filter(item => {
+        for (const [k, allowedSet] of entries) {
+          const val = (item[k] !== null && item[k] !== undefined && String(item[k]).trim() !== '') ? String(item[k]).trim() : '-';
+          if (!allowedSet.has(val)) return false;
+        }
+        return true;
+      });
+
+      const cols = getColumns();
+      const tbody = document.getElementById('jointsTableBody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${cols.length}" style="padding:30px; color:#64748b; font-weight:bold;">કોઈ 100% ${selectedNdtType} જોઈન્ટ મળ્યો નથી.</td></tr>`;
+        return;
+      }
+
+      const visible = filtered.slice(0, renderLimit);
+      let html = visible.map((row, idx) => {
+        const statusCls = row.ndtStatus === 'FULLY CLEAR' ? 'status-clear' : 'status-offer';
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(row.drawingNo)}</td>
+            <td style="font-weight:700; color:#17365d;">${escapeHtml(row.spoolNo)}</td>
+            <td style="font-weight:700;">${escapeHtml(row.jointNo)}</td>
+            <td>${escapeHtml(row.jointType)}</td>
+            <td>${escapeHtml(row.pipeClass)}</td>
+            <td>${escapeHtml(row.sizeThk)}</td>
+            <td>${escapeHtml(row.welderNo)}</td>
+            <td>${escapeHtml(row.wps)}</td>
+            <td>${escapeHtml(row.visualRepNo)}</td>
+            <td style="font-weight:bold; color:#0284c7;">${escapeHtml(row.ndtPct)}</td>
+            <td class="${statusCls}">${escapeHtml(row.ndtStatus)}</td>
+            ${selectedNdtType === 'RT' ? `<td>${escapeHtml(row.xrNo)}</td>` : ''}
+            <td style="font-weight:600;">${escapeHtml(row.reportNo)}</td>
+            <td>${escapeHtml(row.ndtDate)}</td>
+            <td>${escapeHtml(row.ndtClearance)}</td>
+            <td>${escapeHtml(row.remarks)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (filtered.length > renderLimit) {
+        html += `<tr><td colspan="${cols.length}" style="background:#eff6ff; padding:8px;"><button type="button" class="btn-outline" onclick="renderLimit = 999999; applyFiltersAndRender()">⬇️ Showing ${renderLimit} of ${filtered.length} — Click to Show All</button></td></tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function openFilterPopover(event, colKey) {
+      event.stopPropagation();
+      const base = getMainFilteredList();
+      const otherFilters = Object.entries(columnFilters).filter(([k]) => k !== colKey);
+      const preFiltered = otherFilters.length === 0 ? base : base.filter(item => {
+        for (const [k, set] of otherFilters) {
+          const val = (item[k] !== null && item[k] !== undefined && String(item[k]).trim() !== '') ? String(item[k]).trim() : '-';
+          if (!set.has(val)) return false;
+        }
+        return true;
+      });
+
+      const valSet = new Set();
+      preFiltered.forEach(item => {
+        const val = (item[colKey] !== null && item[colKey] !== undefined && String(item[colKey]).trim() !== '') ? String(item[colKey]).trim() : '-';
+        valSet.add(val);
+      });
+      const allValues = Array.from(valSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      popoverState = { colKey, allValues };
+      document.getElementById('filterSearchInput').value = '';
+      renderFilterItems('');
+
+      const popover = document.getElementById('filterPopover');
+      const rect = event.currentTarget.getBoundingClientRect();
+      const leftPos = Math.min(rect.left, window.innerWidth - 260);
+      popover.style.top = (rect.bottom + 4) + 'px';
+      popover.style.left = Math.max(8, leftPos) + 'px';
+      popover.style.display = 'block';
+      document.getElementById('filterSearchInput').focus();
+    }
+
+    function renderFilterItems(term) {
+      const { colKey, allValues } = popoverState;
+      const activeSet = columnFilters[colKey];
+      const q = String(term || '').trim().toLowerCase();
+      const filtered = allValues.filter(v => !q || v.toLowerCase().includes(q));
+
+      const container = document.getElementById('filterListContainer');
+      container.innerHTML = filtered.map((v, i) => {
+        const checked = !activeSet || activeSet.has(v);
+        const safeId = `f_opt_${i}`;
+        return `
+          <div class="filter-popover-row" onclick="const c=document.getElementById('${safeId}'); if(event.target!==c){c.checked=!c.checked; updateSelectAllChk();}">
+            <input type="checkbox" id="${safeId}" class="filter-opt-chk" value="${escapeHtml(v)}" ${checked ? 'checked' : ''} onchange="updateSelectAllChk()">
+            <label for="${safeId}">${escapeHtml(v)}</label>
+          </div>
+        `;
+      }).join('');
+      updateSelectAllChk();
+    }
+
+    function updateSelectAllChk() {
+      const chks = Array.from(document.querySelectorAll('.filter-opt-chk'));
+      document.getElementById('filterSelectAllChk').checked = chks.length > 0 && chks.every(c => c.checked);
+    }
+
+    function toggleFilterSelectAll(checked) {
+      document.querySelectorAll('.filter-opt-chk').forEach(c => { c.checked = checked; });
+    }
+
+    function applyColumnFilter() {
+      const { colKey, allValues } = popoverState;
+      const chks = Array.from(document.querySelectorAll('.filter-opt-chk'));
+      const selected = new Set(chks.filter(c => c.checked).map(c => c.value));
+
+      if (selected.size === allValues.length && !document.getElementById('filterSearchInput').value.trim()) {
+        delete columnFilters[colKey];
+      } else {
+        columnFilters[colKey] = selected;
+      }
+
+      document.getElementById('filterPopover').style.display = 'none';
+      renderLimit = 500;
+      renderHeader();
+      applyFiltersAndRender();
+    }
+
+    function clearColumnFilter() {
+      const { colKey } = popoverState;
+      delete columnFilters[colKey];
+      document.getElementById('filterPopover').style.display = 'none';
+      renderHeader();
+      applyFiltersAndRender();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#filterPopover') && !e.target.closest('.filter-icon-btn')) {
+        const fp = document.getElementById('filterPopover');
+        if (fp) fp.style.display = 'none';
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    window.onload = function() {
+      if (verifyAdminAccess()) {
+        load100Data();
+      }
+    };
+  </script>
+</body>
+</html>
